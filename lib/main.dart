@@ -83,6 +83,7 @@ import 'widgets/status_bar/overlay_toolbar.dart';
 import 'widgets/status_bar/status_bar.dart';
 import 'theme/tokens.dart';
 import 'layouts/dash_layout.dart';
+import 'layouts/unlock_reveal.dart';
 import 'state/auto_brightness.dart';
 import 'state/bt_settings.dart';
 import 'widgets/overlays/phone_pairing_overlay.dart';
@@ -555,6 +556,9 @@ class _Root extends ConsumerWidget {
                 const DashboardScreen(key: ValueKey('dashboard')),
             },
           ),
+          // S1 Dash's unlock animation: over the dashboard as it opens,
+          // under the status bar, alerts and every safety screen.
+          const RepaintBoundary(child: UnlockRevealOverlay()),
           if (screen == ScreenState.charging)
             const RepaintBoundary(child: ControlPanel(charging: true)),
           if (screen == ScreenState.parked ||

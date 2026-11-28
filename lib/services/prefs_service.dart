@@ -18,6 +18,9 @@ abstract final class PrefsKeys {
 
   /// S1 Dash: the riding screen's layout (`DashLayout.name`).
   static const dashLayout = 'dashLayout';
+
+  /// S1 Dash: play the unlock animation when the passcode opens the dash.
+  static const unlockAnimation = 'unlockAnimation';
   static const customAccent = 'customAccent';
   static const use24h = 'use24h';
   static const useMiles = 'useMiles';

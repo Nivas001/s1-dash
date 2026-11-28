@@ -13,6 +13,7 @@ import 'terrain_painter.dart';
 import 'warp_painter.dart';
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'unlock_reveal.dart';
 
 /// Draws a full layout behind the dashboard's controls. It owns the clock
 /// the layout animates on, and notices mode changes and start-ups so every
@@ -41,6 +42,9 @@ class _LayoutHostState extends ConsumerState<LayoutHost>
   @override
   void initState() {
     super.initState();
+    // Opened by the unlock animation: start up as its iris opens.
+    final e = ref.read(unlockRevealProvider.notifier).elapsed();
+    if (e != null) _bootAt = unlockIrisAt - e;
     _ticker = createTicker(
       (elapsed) => _clock.value = elapsed.inMicroseconds / 1e6,
     )..start();
@@ -73,6 +77,9 @@ class _LayoutHostState extends ConsumerState<LayoutHost>
     final night = ref.watch(
       uiThemeProvider.select((t) => t.ink.computeLuminance() < .25),
     );
+    ref.listen(unlockRevealProvider, (_, started) {
+      if (started != null) _bootAt = _clock.value + unlockIrisAt;
+    });
     _track(frame);
     return RepaintBoundary(
       child: ValueListenableBuilder<double>(

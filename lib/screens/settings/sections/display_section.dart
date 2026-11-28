@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../layouts/dash_layout.dart';
+import '../../../layouts/unlock_reveal.dart';
 import '../../../providers/mock_provider.dart';
 import '../../../state/format_settings.dart';
 import '../../../state/settings_state.dart';
@@ -84,6 +85,13 @@ class DisplaySection extends ConsumerWidget {
             key: const ValueKey('dash-layout-note'),
             style: DashText.caption(16),
           ),
+        ),
+        ToggleRow(
+          key: const ValueKey('unlock-animation'),
+          label: 'Unlock animation',
+          caption: 'A ring of light opens onto the dashboard after the passcode',
+          value: ref.watch(unlockAnimationProvider),
+          onChanged: ref.read(unlockAnimationProvider.notifier).set,
         ),
         const SizedBox(height: 24),
         const SectionHeader('Theme'),
