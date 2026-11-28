@@ -1,24 +1,46 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/prefs_service.dart';
+import '../state/sound_settings.dart';
 
 /// The riding screen's layout. [standard] is OpenDash's dial; the others are
 /// S1 Dash's full animated layouts. Every layout keeps the status bar, the
 /// tell-tales, alerts, the trunk key and the control panel on top: a layout
 /// only replaces the gauges in the middle.
 enum DashLayout {
-  standard('Standard', 'The dial, power bar and mode ladder'),
-  ember('Ember', 'A capsule of light over a sunset road'),
-  pulse('Pulse', 'Rings of glowing dots that ripple with your speed'),
-  blades('RS Blades', 'Glass blades leaning in toward a central dial'),
-  ribbon('Ribbon', 'A ribbon of light that fills as you speed up'),
-  warp('Warp', 'Stars that stretch into streaks as you ride'),
-  terrain('Terrain', 'Ridgelines that roll and rise with your ride');
+  standard('Standard', 'The dial, power bar and mode ladder', null),
+  ember('Ember', 'A capsule of light over a sunset road', SoundPreset.vintage),
+  pulse(
+    'Pulse',
+    'Rings of glowing dots that ripple with your speed',
+    SoundPreset.eclipse,
+  ),
+  blades(
+    'RS Blades',
+    'Glass blades leaning in toward a central dial',
+    SoundPreset.bolt,
+  ),
+  ribbon(
+    'Ribbon',
+    'A ribbon of light that fills as you speed up',
+    SoundPreset.eclipse,
+  ),
+  warp('Warp', 'Stars that stretch into streaks as you ride', SoundPreset.bolt),
+  terrain(
+    'Terrain',
+    'Ridgelines that roll and rise with your ride',
+    SoundPreset.vintage,
+  );
 
-  const DashLayout(this.label, this.description);
+  const DashLayout(this.label, this.description, this.sound);
 
   final String label;
   final String description;
+
+  /// The scooter's own engine sound that suits this layout. The scooter
+  /// plays its motor sound through its own speaker, following the motor; a
+  /// layout only picks which of its presets to use (see [layoutSoundProvider]).
+  final SoundPreset? sound;
 
   /// Whether this layout draws the whole riding screen itself.
   bool get full => this != standard;
@@ -39,9 +61,32 @@ class DashLayoutNotifier extends Notifier<DashLayout> {
     PrefsService.getString(PrefsKeys.dashLayout, DashLayout.standard.name),
   );
 
+  /// Picks [layout]; with [layoutSoundProvider] on, also switches the
+  /// scooter's engine sound to the layout's preset.
   void select(DashLayout layout) {
     if (layout == state) return;
     state = layout;
     PrefsService.setString(PrefsKeys.dashLayout, layout.name);
+    final sound = layout.sound;
+    if (sound != null &&
+        ref.read(layoutSoundProvider) &&
+        ref.read(soundSettingsProvider).preset != sound) {
+      ref.read(soundSettingsProvider.notifier).setPreset(sound);
+    }
+  }
+}
+
+/// Whether picking a layout also picks its engine sound. On by default.
+final layoutSoundProvider = NotifierProvider<LayoutSoundSetting, bool>(
+  LayoutSoundSetting.new,
+);
+
+class LayoutSoundSetting extends Notifier<bool> {
+  @override
+  bool build() => PrefsService.getBool(PrefsKeys.layoutSound, true);
+
+  void set(bool on) {
+    state = on;
+    PrefsService.setBool(PrefsKeys.layoutSound, on);
   }
 }

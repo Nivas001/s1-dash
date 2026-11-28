@@ -20,9 +20,15 @@ class DisplaySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final brightness = ref.watch(brightnessProvider);
-    final autoBrightnessOn = ref.watch(ridingSettingsProvider.select((r) => r.isOn(RidingFeature.autoBrightness)));
+    final autoBrightnessOn = ref.watch(
+      ridingSettingsProvider.select(
+        (r) => r.isOn(RidingFeature.autoBrightness),
+      ),
+    );
     final levels = ref.watch(autoBrightnessProvider);
-    final sensorDrives = ref.watch(vehicleProvider.select((v) => v.ambientReading != null));
+    final sensorDrives = ref.watch(
+      vehicleProvider.select((v) => v.ambientReading != null),
+    );
     final auto = ref.watch(autoDarkModeProvider);
     final use24 = ref.watch(use24HourProvider);
     final dateOrder = ref.watch(dateOrderProvider);
@@ -38,36 +44,51 @@ class DisplaySection extends ConsumerWidget {
           label: RidingFeature.autoBrightness.label,
           caption: RidingFeature.autoBrightness.caption,
           value: autoBrightnessOn,
-          onChanged: (on) => ref.read(ridingSettingsProvider.notifier).setFeature(RidingFeature.autoBrightness, on),
+          onChanged: (on) => ref
+              .read(ridingSettingsProvider.notifier)
+              .setFeature(RidingFeature.autoBrightness, on),
         ),
         if (!autoBrightnessOn)
           SliderRow(
             label: 'Brightness',
             value: brightness.toDouble(),
             display: '$brightness%',
-            onChanged: (x) => ref.read(brightnessProvider.notifier).set(x.round(), persist: false),
-            onChangeEnd: (x) => ref.read(brightnessProvider.notifier).set(x.round()),
+            onChanged: (x) => ref
+                .read(brightnessProvider.notifier)
+                .set(x.round(), persist: false),
+            onChangeEnd: (x) =>
+                ref.read(brightnessProvider.notifier).set(x.round()),
           )
         else if (sensorDrives)
-          _BrightnessNote("Following this scooter's light sensor. Now $brightness%.")
+          _BrightnessNote(
+            "Following this scooter's light sensor. Now $brightness%.",
+          )
         else ...[
           SliderRow(
             key: const ValueKey('auto-brightness-day'),
             label: 'Day brightness',
             value: levels.day.toDouble(),
             display: '${levels.day}%',
-            onChanged: (x) => ref.read(autoBrightnessProvider.notifier).setDay(x.round(), commit: false),
-            onChangeEnd: (x) => ref.read(autoBrightnessProvider.notifier).setDay(x.round()),
+            onChanged: (x) => ref
+                .read(autoBrightnessProvider.notifier)
+                .setDay(x.round(), commit: false),
+            onChangeEnd: (x) =>
+                ref.read(autoBrightnessProvider.notifier).setDay(x.round()),
           ),
           SliderRow(
             key: const ValueKey('auto-brightness-night'),
             label: 'Night brightness',
             value: levels.night.toDouble(),
             display: '${levels.night}%',
-            onChanged: (x) => ref.read(autoBrightnessProvider.notifier).setNight(x.round(), commit: false),
-            onChangeEnd: (x) => ref.read(autoBrightnessProvider.notifier).setNight(x.round()),
+            onChanged: (x) => ref
+                .read(autoBrightnessProvider.notifier)
+                .setNight(x.round(), commit: false),
+            onChangeEnd: (x) =>
+                ref.read(autoBrightnessProvider.notifier).setNight(x.round()),
           ),
-          _BrightnessNote('Now $brightness%. The screen moves between the two around sunrise and in the hour before sunset.'),
+          _BrightnessNote(
+            'Now $brightness%. The screen moves between the two around sunrise and in the hour before sunset.',
+          ),
         ],
         const SettingsDivider(),
         const SectionHeader('Layout'),
@@ -81,15 +102,27 @@ class DisplaySection extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 4),
           child: Text(
-            ref.watch(dashLayoutProvider).description,
+            [
+              ref.watch(dashLayoutProvider).description,
+              if (ref.watch(dashLayoutProvider).sound case final s?)
+                'Engine sound: ${s.label}',
+            ].join('. '),
             key: const ValueKey('dash-layout-note'),
             style: DashText.caption(16),
           ),
         ),
         ToggleRow(
+          key: const ValueKey('layout-sound'),
+          label: 'Layout picks the engine sound',
+          caption: 'Choosing a layout switches the scooter to the engine sound that suits it',
+          value: ref.watch(layoutSoundProvider),
+          onChanged: ref.read(layoutSoundProvider.notifier).set,
+        ),
+        ToggleRow(
           key: const ValueKey('unlock-animation'),
           label: 'Unlock animation',
-          caption: 'A ring of light opens onto the dashboard after the passcode',
+          caption:
+              'A ring of light opens onto the dashboard after the passcode',
           value: ref.watch(unlockAnimationProvider),
           onChanged: ref.read(unlockAnimationProvider.notifier).set,
         ),
@@ -112,7 +145,8 @@ class DisplaySection extends ConsumerWidget {
           padding: const EdgeInsets.only(top: 6, bottom: 4),
           child: Text(
             switch (auto.mode) {
-              AutoThemeMode.off => 'The theme you pick stays until you change it.',
+              AutoThemeMode.off =>
+                'The theme you pick stays until you change it.',
               AutoThemeMode.timeBased =>
                 'At "Light after" the dash switches to the last light theme you picked, at "Dark after" to the last dark one. '
                     'A theme you pick yourself stays until the next switch.',
@@ -126,7 +160,8 @@ class DisplaySection extends ConsumerWidget {
         ),
         // The choice stays the rider's; this only says what the sensor is
         // doing on this scooter.
-        if (auto.mode == AutoThemeMode.ambientSensor && !ref.watch(vehicleProvider.select((v) => v.ambientUsable)))
+        if (auto.mode == AutoThemeMode.ambientSensor &&
+            !ref.watch(vehicleProvider.select((v) => v.ambientUsable)))
           Padding(
             padding: const EdgeInsets.only(top: 6, bottom: 4),
             child: Text(
@@ -148,13 +183,17 @@ class DisplaySection extends ConsumerWidget {
                       TimeStepField(
                         label: 'Dark after',
                         value: auto.darkAfter,
-                        onChanged: ref.read(autoDarkModeProvider.notifier).setDarkAfter,
+                        onChanged: ref
+                            .read(autoDarkModeProvider.notifier)
+                            .setDarkAfter,
                       ),
                       const SizedBox(width: 24),
                       TimeStepField(
                         label: 'Light after',
                         value: auto.lightAfter,
-                        onChanged: ref.read(autoDarkModeProvider.notifier).setLightAfter,
+                        onChanged: ref
+                            .read(autoDarkModeProvider.notifier)
+                            .setLightAfter,
                       ),
                     ],
                   ),
@@ -214,8 +253,8 @@ class _BrightnessNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        key: const ValueKey('auto-brightness-note'),
-        padding: const EdgeInsets.only(top: 6),
-        child: Text(text, style: DashText.caption(14, color: DashColors.ash)),
-      );
+    key: const ValueKey('auto-brightness-note'),
+    padding: const EdgeInsets.only(top: 6),
+    child: Text(text, style: DashText.caption(14, color: DashColors.ash)),
+  );
 }

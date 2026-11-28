@@ -11,6 +11,7 @@ import 'package:opendash/main.dart';
 import 'package:opendash/models/vehicle_data.dart';
 import 'package:opendash/providers/mock_provider.dart';
 import 'package:opendash/services/prefs_service.dart';
+import 'package:opendash/state/sound_settings.dart';
 import 'package:opendash/widgets/gauges/speed_dial.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -191,4 +192,40 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     },
   );
+
+  group('layout engine sound', () {
+    Future<ProviderContainer> container(Map<String, Object> prefs) async {
+      SharedPreferences.setMockInitialValues(prefs);
+      await PrefsService.init();
+      final c = ProviderContainer();
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('picking a layout switches the scooter to its engine sound', () async {
+      final c = await container({});
+      c.read(soundSettingsProvider.notifier).setPreset(SoundPreset.bolt);
+      c.read(dashLayoutProvider.notifier).select(DashLayout.ember);
+      expect(c.read(soundSettingsProvider).preset, SoundPreset.vintage);
+      c.read(dashLayoutProvider.notifier).select(DashLayout.pulse);
+      expect(c.read(soundSettingsProvider).preset, SoundPreset.eclipse);
+    });
+
+    test(
+      'with the setting off, the engine sound stays as the rider set it',
+      () async {
+        final c = await container({PrefsKeys.layoutSound: false});
+        c.read(soundSettingsProvider.notifier).setPreset(SoundPreset.bolt);
+        c.read(dashLayoutProvider.notifier).select(DashLayout.ember);
+        expect(c.read(soundSettingsProvider).preset, SoundPreset.bolt);
+      },
+    );
+
+    test('the standard dial leaves the engine sound alone', () async {
+      final c = await container({PrefsKeys.dashLayout: 'ember'});
+      c.read(soundSettingsProvider.notifier).setPreset(SoundPreset.vintage);
+      c.read(dashLayoutProvider.notifier).select(DashLayout.standard);
+      expect(c.read(soundSettingsProvider).preset, SoundPreset.vintage);
+    });
+  });
 }
