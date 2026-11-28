@@ -82,6 +82,7 @@ import 'widgets/overlays/volume_overlay.dart';
 import 'widgets/status_bar/overlay_toolbar.dart';
 import 'widgets/status_bar/status_bar.dart';
 import 'theme/tokens.dart';
+import 'layouts/dash_layout.dart';
 import 'state/auto_brightness.dart';
 import 'state/bt_settings.dart';
 import 'widgets/overlays/phone_pairing_overlay.dart';
@@ -435,7 +436,15 @@ class _ChromeState extends ConsumerState<_Chrome> {
           child: GestureDetector(
             behavior: peek ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
             onTap: peek ? ref.read(statusBarPeekProvider.notifier).peek : null,
-            child: RepaintBoundary(child: ColoredBox(color: ref.watch(uiThemeProvider).ink, child: const StatusBar())),
+            // A full layout draws its scene under the status bar, so the bar
+          // goes see-through instead of laying a band across the top.
+          // A peek over another app stays opaque.
+          child: RepaintBoundary(
+            child: ColoredBox(
+              color: ref.watch(dashLayoutProvider).full && !peek ? const Color(0x00000000) : ref.watch(uiThemeProvider).ink,
+              child: const StatusBar(),
+            ),
+          ),
           ),
         ),
       ],

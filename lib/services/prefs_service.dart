@@ -15,6 +15,9 @@ abstract final class PrefsKeys {
   static const autoBrightnessDay = 'autoBrightnessDay';
   static const autoBrightnessNight = 'autoBrightnessNight';
   static const theme = 'theme';
+
+  /// S1 Dash: the riding screen's layout (`DashLayout.name`).
+  static const dashLayout = 'dashLayout';
   static const customAccent = 'customAccent';
   static const use24h = 'use24h';
   static const useMiles = 'useMiles';

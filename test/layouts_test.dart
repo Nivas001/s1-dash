@@ -1,0 +1,95 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:opendash/layouts/dash_layout.dart';
+import 'package:opendash/layouts/ember_painter.dart';
+import 'package:opendash/layouts/layout_host.dart';
+import 'package:opendash/layouts/layout_kit.dart';
+import 'package:opendash/layouts/ride_frame.dart';
+import 'package:opendash/main.dart';
+import 'package:opendash/models/vehicle_data.dart';
+import 'package:opendash/providers/mock_provider.dart';
+import 'package:opendash/services/prefs_service.dart';
+import 'package:opendash/widgets/gauges/speed_dial.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  group('DashLayout', () {
+    test('an unknown saved name falls back to the standard dial', () {
+      expect(DashLayout.parse('nope'), DashLayout.standard);
+      expect(DashLayout.parse('ember'), DashLayout.ember);
+      expect(DashLayout.standard.full, isFalse);
+      expect(DashLayout.ember.full, isTrue);
+    });
+  });
+
+  group('rideFrameOf', () {
+    test('reverse wins over the drive mode, and the label says so', () {
+      final f = rideFrameOf(const VehicleData(driveMode: DriveMode.sport, reverse: true));
+      expect(f.mode, RideMode.reverse);
+      expect(f.modeLabel, 'REVERSE');
+      expect(rideFrameOf(const VehicleData(driveMode: DriveMode.hyper)).mode, RideMode.hyper);
+    });
+
+    test('hill hold counts only at a standstill', () {
+      expect(rideFrameOf(const VehicleData(hillHoldActive: true, speed: 0)).hillHold, isTrue);
+      expect(rideFrameOf(const VehicleData(hillHoldActive: true, speed: 4)).hillHold, isFalse);
+    });
+  });
+
+  group('Ember', () {
+    void paintOnce(RideFrame f, LayoutTimes times, bool night) {
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      EmberPainter(frame: f, times: times, night: night, st: EmberState()).paint(canvas, layoutSize);
+      recorder.endRecording().dispose();
+    }
+
+    test('paints every mode, by day and night, through start-up and a mode change', () {
+      for (final mode in RideMode.values) {
+        for (final night in [true, false]) {
+          for (final (now, modeAt, bootAt) in [(0.5, -99.0, 0.0), (3.0, -99.0, 0.0), (5.0, 4.6, 0.0), (9.0, 4.6, 0.0)]) {
+            final f = RideFrame(
+              speed: 64,
+              mode: mode,
+              modeLabel: mode.name.toUpperCase(),
+              battery: 78,
+              batteryKnown: true,
+              powerKw: mode == RideMode.reverse ? -1.2 : 4.5,
+              powerFraction: .5,
+              regen: mode == RideMode.reverse,
+              turnLeft: true,
+              highBeam: night,
+              parked: false,
+            );
+            final times = LayoutTimes(now: now, mode: mode, prevMode: RideMode.eco, modeAt: modeAt, bootAt: bootAt);
+            expect(() => paintOnce(f, times, night), returnsNormally, reason: '$mode night=$night t=$now');
+          }
+        }
+      }
+    });
+  });
+
+  testWidgets('with Ember chosen, the dashboard draws the layout instead of the dial', (tester) async {
+    SharedPreferences.setMockInitialValues({PrefsKeys.dashLayout: 'ember'});
+    await PrefsService.init();
+    await tester.pumpWidget(const ProviderScope(child: OpenDashApp()));
+    await tester.pump();
+    final container = ProviderScope.containerOf(tester.element(find.byType(OpenDashApp)));
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 500));
+    container.read(vehicleProvider.notifier).setLocked(false);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(container.read(dashLayoutProvider), DashLayout.ember);
+    expect(find.byType(LayoutHost), findsOneWidget);
+    expect(find.byType(SpeedDial), findsNothing);
+
+    container.read(dashLayoutProvider.notifier).select(DashLayout.standard);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LayoutHost), findsNothing);
+    expect(find.byType(SpeedDial), findsOneWidget);
+    expect(PrefsService.getString(PrefsKeys.dashLayout, ''), 'standard');
+  });
+}

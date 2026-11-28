@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../layouts/dash_layout.dart';
 import '../../../providers/mock_provider.dart';
 import '../../../state/format_settings.dart';
 import '../../../state/settings_state.dart';
@@ -68,6 +69,23 @@ class DisplaySection extends ConsumerWidget {
           _BrightnessNote('Now $brightness%. The screen moves between the two around sunrise and in the hour before sunset.'),
         ],
         const SettingsDivider(),
+        const SectionHeader('Layout'),
+        ChipRow<DashLayout>(
+          key: const ValueKey('dash-layout'),
+          options: DashLayout.values,
+          value: ref.watch(dashLayoutProvider),
+          label: (l) => l.label,
+          onSelected: ref.read(dashLayoutProvider.notifier).select,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 4),
+          child: Text(
+            ref.watch(dashLayoutProvider).description,
+            key: const ValueKey('dash-layout-note'),
+            style: DashText.caption(16),
+          ),
+        ),
+        const SizedBox(height: 24),
         const SectionHeader('Theme'),
         const ThemeCards(),
         const SizedBox(height: 24),
