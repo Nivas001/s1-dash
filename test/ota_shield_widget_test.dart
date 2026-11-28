@@ -130,37 +130,16 @@ void main() {
     expect(find.text('Open OTA Shield to activate'), findsOneWidget);
   });
 
-  testWidgets('Activate goes through the passcode, then asks OTA Shield and shows its steps', (tester) async {
+  testWidgets('S1 Dash never starts OTA Shield\'s block: no Activate button, nothing asked', (tester) async {
     await pumpApp(tester,
         installed: true, report: const OtaShieldReport(running: false, service: OtaShieldService(activated: false, failsafe: false, step: 'IDLE')));
     await openUpdates(tester);
     expect(status(tester), 'Not blocking');
-    await tester.tap(k('shield-activate'));
-    await settle(tester);
-    expect(container.read(passcodeGateProvider).open, isTrue);
-    expect(platform.otaShieldCalls, isEmpty);
-
-    platform.otaShield = const OtaShieldReport(
-        running: false,
-        service: OtaShieldService(activated: false, failsafe: false, step: 'STARTING_DAEMON', activation: 'running', activationStep: 'STARTING_DAEMON'));
-    passcode();
-    await settle(tester);
-    expect(platform.otaShieldCalls, ['activate']);
-    expect(status(tester), 'Activating');
-    expect(tester.widget<Text>(k('shield-step')).data, 'Starting its blocker');
     expect(k('shield-activate'), findsNothing);
-
-    platform.otaShield = const OtaShieldReport(
-        running: true, blocked: 0, offerCount: 0, inBytes: 2048, outBytes: 3 * 1024 * 1024,
-        service: OtaShieldService(activated: true, failsafe: false, step: 'ACTIVATED', activation: 'done'));
-    await tester.pump(const Duration(seconds: 1));
-    await settle(tester);
-    expect(status(tester), 'Blocking firmware updates');
-    expect(find.descendant(of: k('shield-traffic'), matching: find.text('2 KB in · 3.0 MB out')), findsOneWidget);
-    expect(AnalyticsLogger.instance.recent('ota_shield', 'activate').single['data'], containsPair('asked', true));
+    expect(platform.otaShieldCalls, isEmpty);
   });
 
-  testWidgets('a failed activation says why and offers Activate again', (tester) async {
+  testWidgets('a failed activation says why, with no Activate button', (tester) async {
     await pumpApp(tester,
         installed: true,
         report: const OtaShieldReport(
@@ -169,7 +148,7 @@ void main() {
     await openUpdates(tester);
     expect(status(tester), 'Not blocking');
     expect(tester.widget<Text>(k('shield-error')).data, contains('Root shell unavailable'));
-    expect(k('shield-activate'), findsOneWidget);
+    expect(k('shield-activate'), findsNothing);
     final logged = AnalyticsLogger.instance.recent('ota_shield', 'status').last['data'] as Map;
     expect(logged.values, isNot(contains('Root shell unavailable')));
   });
@@ -179,7 +158,7 @@ void main() {
         installed: true, report: const OtaShieldReport(running: false, service: OtaShieldService(activated: false, failsafe: false, step: 'FAILED')));
     await openUpdates(tester);
     expect(tester.widget<Text>(k('shield-error')).data, 'OTA Shield could not start its block. Open it to see why.');
-    expect(k('shield-activate'), findsOneWidget);
+    expect(k('shield-activate'), findsNothing);
   });
 
   testWidgets('fail-safe on: said plainly, counts as keeping updates out, and can be lifted behind the passcode', (tester) async {

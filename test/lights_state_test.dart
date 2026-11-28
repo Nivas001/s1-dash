@@ -32,8 +32,8 @@ void main() {
     });
 
     test('repo url carries the opendash name', () {
-      expect(repoUrl, 'github.com/abhijithvijayan/opendash');
-      expect(issuesUrl, 'github.com/abhijithvijayan/opendash/issues');
+      expect(repoUrl, 'github.com/Nivas001/s1-dash');
+      expect(issuesUrl, 'github.com/Nivas001/s1-dash/issues');
     });
   });
 

@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <application
-        android:label="OpenDash"
+        android:label="S1 Dash"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -61,7 +61,7 @@
         <service
             android:name=".ProjectionMediaListener"
             android:exported="true"
-            android:label="OpenDash: music from CarPlay and Android Auto"
+            android:label="S1 Dash: music from CarPlay and Android Auto"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

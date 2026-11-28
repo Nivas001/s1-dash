@@ -119,25 +119,15 @@ class OtaShieldCard extends ConsumerWidget {
             Text(service?.activation == 'failed' ? 'Last try failed: $error' : error, key: const ValueKey('shield-error'), style: DashText.caption(16, color: DashColors.warning)),
           ],
           const SizedBox(height: 14),
-          if (!installed)
-            PrimaryButton(
-              busy ? 'Open Apps' : 'Get OTA Shield',
-              key: const ValueKey('shield-get'),
-              onTap: () {
-                uiTap('shield-get');
-                ref.read(appLauncherOpenProvider.notifier).open();
-              },
-            )
-          else if (canActivate)
+          // S1 Dash offers no "Get OTA Shield": it does not install it.
+          if (installed && canActivate)
             Wrap(
               spacing: 12,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                PrimaryButton(
-                  'Activate',
-                  key: const ValueKey('shield-activate'),
-                  onTap: () => ref.read(otaShieldProvider.notifier).activate(),
-                ),
+                // S1 Dash does not start OTA Shield's block: holding back
+                // firmware updates also holds back safety and recall fixes.
+                // Activate it in OTA Shield itself if you choose to.
                 if (report.failsafe)
                   TextButtonLink(
                     'Turn off fail-safe',

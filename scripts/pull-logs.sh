@@ -29,7 +29,7 @@ set -euo pipefail
 SCOOTER_IP="${1:?Usage: pull-logs.sh <scooter-ip> [dest-dir]}"
 DEV="$SCOOTER_IP:5555"
 GRPC="$SCOOTER_IP:50005"
-PKG="in.abhijithvijayan.opendash"
+PKG="io.github.nivas001.s1dash"
 R="/storage/emulated/0/Android/data/$PKG/files/analytics"
 PROTO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 

@@ -248,7 +248,7 @@ class DashIsland extends Notifier<IslandModel?> {
     return front == null || (front != app.package && front != ownPackage);
   }
 
-  static const ownPackage = 'in.abhijithvijayan.opendash';
+  static const ownPackage = 'io.github.nivas001.s1dash';
 
   /// How long after the last sign of the rider the scooter is still told
   /// it is in use while another app is in front.

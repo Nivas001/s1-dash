@@ -7,7 +7,7 @@ import 'package:opendash/constants.dart';
 /// workflow passes its own repository, so it checks its own releases.
 void main() {
   test('without RELEASES_REPO a build checks this project\'s releases', () {
-    expect(releasesRepo, 'abhijithvijayan/opendash');
+    expect(releasesRepo, 'Nivas001/s1-dash');
   });
 
   test('without COMPANION_REPO the QR code leads to this project\'s companion app', () {

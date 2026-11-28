@@ -55,7 +55,7 @@ void main() {
 
   group('rename', () {
     test('the app name is OpenDash and the passcode is six digits', () {
-      expect(appName, 'OpenDash');
+      expect(appName, 'S1 Dash');
       expect(PasscodeNotifier.length, 6);
       expect(VehicleNotifier.defaultPasscode, '123456');
       expect(ChangePasscodeNotifier.length, 6);

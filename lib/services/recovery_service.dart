@@ -73,7 +73,8 @@ class RecoveryService {
   static const _forceStopStock = 'am force-stop com.olaelectric.hmiclient';
   static const _startStock = 'am start -n com.olaelectric.hmiclient/.MainActivity';
 
-  static const _package = 'in.abhijithvijayan.opendash';
+  static const _package = 'io.github.nivas001.s1dash';
+  static const _ns = 'in.abhijithvijayan.opendash';
 
   /// The commands that switch on OpenDash's own Android accesses, by
   /// `Access` name. Like everything this service sends, a fixed list: each
@@ -81,9 +82,9 @@ class RecoveryService {
   static const accessGrants = {
     'overlay': 'appops set $_package SYSTEM_ALERT_WINDOW allow',
     'install': 'appops set $_package REQUEST_INSTALL_PACKAGES allow',
-    'music': 'cmd notification allow_listener $_package/$_package.ProjectionMediaListener',
+    'music': 'cmd notification allow_listener $_package/$_ns.ProjectionMediaListener',
     'front': 'appops set $_package GET_USAGE_STATS allow',
-    'home': 'cmd package set-home-activity $_package/.MainActivity',
+    'home': 'cmd package set-home-activity $_package/$_ns.MainActivity',
   };
 
   /// Switches on one of OpenDash's Android accesses, so the rider need not
