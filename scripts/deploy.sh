@@ -41,17 +41,17 @@ echo "=== Installing APK ==="
 # Stop the running app first: installing over a live instance can leave it on
 # a blank white screen from a stale render cache. A clean stop + cold start
 # avoids it.
-adb -s "$DEV" shell am force-stop in.abhijithvijayan.opendash || true
+adb -s "$DEV" shell am force-stop io.github.nivas001.s1dash || true
 adb -s "$DEV" install -r -g "$APK"
 
 if [[ "$SET_HOME" == 1 ]]; then
   echo "=== Setting OpenDash as the HOME launcher ==="
-  adb -s "$DEV" shell cmd package set-home-activity in.abhijithvijayan.opendash/.MainActivity || \
+  adb -s "$DEV" shell cmd package set-home-activity io.github.nivas001.s1dash/in.abhijithvijayan.opendash.MainActivity || \
     echo "set-home-activity refused; pick OpenDash from the launcher chooser instead"
 fi
 
 echo "=== Launching (cold start) ==="
-adb -s "$DEV" shell am start -n in.abhijithvijayan.opendash/.MainActivity
+adb -s "$DEV" shell am start -n io.github.nivas001.s1dash/in.abhijithvijayan.opendash.MainActivity
 
 echo "=== Done ==="
 echo "Logs:   adb -s $DEV logcat -s HhmisService HhmisCallback flutter"

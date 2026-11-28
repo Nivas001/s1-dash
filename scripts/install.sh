@@ -24,7 +24,7 @@ for arg in "${@:2}"; do
 done
 
 DEV="$SCOOTER_IP:5555"
-PKG="in.abhijithvijayan.opendash"
+PKG="io.github.nivas001.s1dash"
 
 # --- Pick the newest APK in APK_DIR ----------------------------------------
 # Rank by the version in the filename (MAJOR.MINOR.PATCH[-beta.N]): a release
@@ -93,12 +93,12 @@ adb -s "$DEV" install -r -g "$APK"
 
 if [[ "$SET_HOME" == 1 ]]; then
   echo "=== Setting OpenDash as the HOME launcher ==="
-  adb -s "$DEV" shell cmd package set-home-activity "$PKG/.MainActivity" || \
+  adb -s "$DEV" shell cmd package set-home-activity "$PKG/in.abhijithvijayan.opendash.MainActivity" || \
     echo "set-home-activity refused; pick OpenDash from the launcher chooser instead"
 fi
 
 echo "=== Launching (cold start) ==="
-adb -s "$DEV" shell am start -n "$PKG/.MainActivity" || true
+adb -s "$DEV" shell am start -n "$PKG/in.abhijithvijayan.opendash.MainActivity" || true
 
 echo "=== Done ==="
 echo "Revert HOME: adb -s $DEV shell cmd package set-home-activity com.olaelectric.hmiclient/.MainActivity"

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../constants.dart';
 import '../../services/build_info.dart';
 import '../../providers/mock_provider.dart';
 import '../../state/firmware_state.dart';
@@ -100,7 +101,7 @@ class _OpenDashCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('OpenDash', style: DashText.title(24)),
+          Text(appName, style: DashText.title(24)),
           const SizedBox(height: 6),
           Text('Installed: ${BuildInfo.label}', key: const ValueKey('opendash-installed'), style: DashText.caption(16)),
           const SizedBox(height: 14),

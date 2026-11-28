@@ -277,7 +277,7 @@ class MockPlatformService implements PlatformService {
 
   // ---- OpenDash updating itself: a fake release source ----
 
-  static const ownPackage = 'in.abhijithvijayan.opendash';
+  static const ownPackage = 'io.github.nivas001.s1dash';
   static const ownSigner = 'aa11';
   static const updatePath = '/cache/apks/opendash-update.apk';
 

@@ -55,7 +55,7 @@ void main() {
   testWidgets('boot splash shows until HHMIS connects', (tester) async {
     await pumpApp(tester, boot: false);
     expect(find.byType(BootScreen), findsOneWidget);
-    expect(find.text('OpenDash'), findsOneWidget);
+    expect(find.text('S1 Dash'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(BootScreen), findsNothing);

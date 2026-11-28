@@ -134,6 +134,6 @@ void main() {
     await tester.tap(k('about-repo'));
     await settle(tester);
     expect(k('qr-card-code'), findsOneWidget);
-    expect(find.text('github.com/abhijithvijayan/opendash'), findsNWidgets(2), reason: 'the About line and the card');
+    expect(find.text('github.com/Nivas001/s1-dash'), findsNWidgets(2), reason: 'the About line and the card');
   });
 }

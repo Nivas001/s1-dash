@@ -29,6 +29,10 @@ void main() {
     test('every downloadable entry is pinned to its developer\'s signing certificate', () {
       final downloadable = appCatalog.where((a) => a.downloadable).toList();
       expect(downloadable.map((a) => a.id), ['android-auto', 'carplay', 'browser', 'maps', 'newpipe', 'file-manager', 'terminal', 'ota-shield']);
+      // S1 Dash keeps OTA Shield's entry for its status but never installs it:
+      // no signer, so no download is ever trusted.
+      expect(appCatalog.firstWhere((a) => a.id == 'ota-shield').pinned, isFalse);
+      downloadable.removeWhere((a) => a.id == 'ota-shield');
       for (final app in downloadable) {
         expect(app.pinned, isTrue, reason: app.id);
         expect(app.signer, matches(RegExp(r'^[0-9a-f]{64}$')), reason: '${app.id}: lower-case hex, as Android reports it');

@@ -19,7 +19,7 @@ for arg in "${@:2}"; do
   esac
 done
 DEV="$SCOOTER_IP:5555"
-PKG="in.abhijithvijayan.opendash"
+PKG="io.github.nivas001.s1dash"
 STOCK_HOME="com.olaelectric.hmiclient/.MainActivity"
 FIRMWARE_UPDATES="${FIRMWARE_UPDATES:-}"
 

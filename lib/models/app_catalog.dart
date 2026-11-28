@@ -239,7 +239,8 @@ const appCatalog = [
     package: otaShieldPackage,
     description: 'Keeps Ola firmware updates off the scooter',
     releaseUrl: 'https://codeberg.org/pitzel/ota-shield/releases',
-    signer: '4244c54f0d5e847d72d9dbbf0db00252040e1cb60806cc7a1f5cccf74fe05adb',
+    // No signer: S1 Dash does not install OTA Shield (it blocks safety and
+    // recall updates too). Its status still shows if you installed it yourself.
     license: 'GPL-3.0',
     passcode: true,
     // Its block does not hold well yet (2026-11-25): not offered to new
