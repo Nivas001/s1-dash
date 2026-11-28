@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../layouts/dash_layout.dart';
+import '../../layouts/layout_host.dart';
 import '../../models/vehicle_data.dart';
 import '../../providers/mock_provider.dart';
 import '../../state/format_settings.dart';
@@ -37,6 +39,8 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final layout = ref.watch(dashLayoutProvider);
+    if (layout.full) return _FullLayout(layout: layout);
     final accent = ref.watch(accentProvider);
     final theme = ref.watch(uiThemeProvider);
     // Each gauge sits in its own layer, so a speed tick repaints the dial
@@ -138,6 +142,52 @@ class DashboardScreen extends ConsumerWidget {
         ),
         const Positioned(left: WidgetPanel.left, top: WidgetPanel.top, child: RepaintBoundary(child: WidgetPanel())),
         const Positioned(left: 0, right: 0, bottom: 0, child: RepaintBoundary(child: TripStrip())),
+        const Positioned(left: 0, right: 0, bottom: 0, child: AppsSwipeZone()),
+        const NavBar(),
+        Consumer(
+          builder: (context, ref, _) {
+            final shift = ref.watch(alertBannerShiftProvider) + ref.watch(callBarShiftProvider);
+            return AnimatedPositioned(
+              key: const ValueKey('telltale-strip-position'),
+              duration: DashMotion.normal,
+              curve: Curves.easeOutCubic,
+              left: 72,
+              top: 72 + shift,
+              child: const RepaintBoundary(child: TelltaleStrip()),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// An S1 Dash layout: the layout draws the gauges across the whole screen,
+/// and the same controls and tell-tales as the standard screen sit on top.
+/// The trunk key and the way back to an app move to the top right, clear of
+/// the layouts' gauges.
+class _FullLayout extends StatelessWidget {
+  const _FullLayout({required this.layout});
+
+  final DashLayout layout;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(child: IgnorePointer(child: LayoutHost(key: ValueKey('layout-${layout.name}'), layout: layout))),
+        const Positioned(right: 72, top: 96, child: RepaintBoundary(child: DashboardTrunkButton())),
+        Positioned(
+          right: 72,
+          top: 216,
+          child: Consumer(
+            builder: (context, ref, _) {
+              final resume = ref.watch(projectionResumeProvider);
+              final hidden = resume == null || (!resume.projection && ref.watch(ridingLockoutProvider));
+              return hidden ? const SizedBox.shrink() : RepaintBoundary(child: ResumeProjectionChip(name: resume.chipName));
+            },
+          ),
+        ),
         const Positioned(left: 0, right: 0, bottom: 0, child: AppsSwipeZone()),
         const NavBar(),
         Consumer(

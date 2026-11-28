@@ -15,6 +15,15 @@ abstract final class PrefsKeys {
   static const autoBrightnessDay = 'autoBrightnessDay';
   static const autoBrightnessNight = 'autoBrightnessNight';
   static const theme = 'theme';
+
+  /// S1 Dash: the riding screen's layout (`DashLayout.name`).
+  static const dashLayout = 'dashLayout';
+
+  /// S1 Dash: play the unlock animation when the passcode opens the dash.
+  static const unlockAnimation = 'unlockAnimation';
+
+  /// S1 Dash: picking a layout also picks its engine sound preset.
+  static const layoutSound = 'layoutSound';
   static const customAccent = 'customAccent';
   static const use24h = 'use24h';
   static const useMiles = 'useMiles';
