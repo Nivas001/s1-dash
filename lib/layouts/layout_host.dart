@@ -5,7 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/mock_provider.dart';
 import '../state/theme_state.dart';
 import 'dash_layout.dart';
+import 'blades_painter.dart';
 import 'ember_painter.dart';
+import 'pulse_painter.dart';
+import 'ribbon_painter.dart';
+import 'terrain_painter.dart';
+import 'warp_painter.dart';
 import 'layout_kit.dart';
 import 'ride_frame.dart';
 
@@ -21,10 +26,11 @@ class LayoutHost extends ConsumerStatefulWidget {
   ConsumerState<LayoutHost> createState() => _LayoutHostState();
 }
 
-class _LayoutHostState extends ConsumerState<LayoutHost> with SingleTickerProviderStateMixin {
+class _LayoutHostState extends ConsumerState<LayoutHost>
+    with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final _clock = ValueNotifier<double>(0);
-  final _ember = EmberState();
+  late final LayoutArt _art = artFor(widget.layout);
   RideMode? _mode;
   RideMode _prevMode = RideMode.normal;
   double _modeAt = -99;
@@ -35,7 +41,9 @@ class _LayoutHostState extends ConsumerState<LayoutHost> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker((elapsed) => _clock.value = elapsed.inMicroseconds / 1e6)..start();
+    _ticker = createTicker(
+      (elapsed) => _clock.value = elapsed.inMicroseconds / 1e6,
+    )..start();
   }
 
   @override
@@ -62,21 +70,42 @@ class _LayoutHostState extends ConsumerState<LayoutHost> with SingleTickerProvid
   @override
   Widget build(BuildContext context) {
     final frame = ref.watch(vehicleProvider.select(rideFrameOf));
-    final night = ref.watch(uiThemeProvider.select((t) => t.ink.computeLuminance() < .25));
+    final night = ref.watch(
+      uiThemeProvider.select((t) => t.ink.computeLuminance() < .25),
+    );
     _track(frame);
     return RepaintBoundary(
       child: ValueListenableBuilder<double>(
         valueListenable: _clock,
         builder: (context, now, _) {
-          final times = LayoutTimes(now: now, mode: frame.mode, prevMode: _prevMode, modeAt: _modeAt, bootAt: _bootAt);
+          final times = LayoutTimes(
+            now: now,
+            mode: frame.mode,
+            prevMode: _prevMode,
+            modeAt: _modeAt,
+            bootAt: _bootAt,
+          );
           return CustomPaint(
             size: layoutSize,
-            painter: switch (widget.layout) {
-              DashLayout.ember || DashLayout.standard => EmberPainter(frame: frame, times: times, night: night, st: _ember),
-            },
+            painter: ArtPainter(
+              art: _art,
+              frame: frame,
+              times: times,
+              night: night,
+            ),
           );
         },
       ),
     );
   }
 }
+
+/// A fresh drawing for [layout], with its own state.
+LayoutArt artFor(DashLayout layout) => switch (layout) {
+  DashLayout.standard || DashLayout.ember => EmberArt(),
+  DashLayout.pulse => PulseArt(),
+  DashLayout.blades => BladesArt(),
+  DashLayout.ribbon => RibbonArt(),
+  DashLayout.warp => WarpArt(),
+  DashLayout.terrain => TerrainArt(),
+};

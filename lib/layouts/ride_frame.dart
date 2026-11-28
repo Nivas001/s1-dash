@@ -84,7 +84,11 @@ RideFrame rideFrameOf(VehicleData v) {
     odometerKm: v.odometerM > 0 ? v.odometerM / 1000 : v.odometer.toDouble(),
     tripKm: v.tripMeter,
     powerKw: v.power,
-    powerFraction: powerBarFraction(v.power, maxPower: powerBarMaxFor(v), maxRegen: regenBarMaxFor(v)),
+    powerFraction: powerBarFraction(
+      v.power,
+      maxPower: powerBarMaxFor(v),
+      maxRegen: regenBarMaxFor(v),
+    ),
     regen: v.power < 0,
     turnLeft: v.turnLeft,
     turnRight: v.turnRight,
