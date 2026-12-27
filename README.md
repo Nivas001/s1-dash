@@ -35,7 +35,8 @@ S1 Dash is only a screen. It shows what the scooter reports and asks the scooter
 
 - **Its own app.** The package id is `io.github.nivas001.s1dash` and the app is called S1 Dash, so it installs next to OpenDash instead of over it. It checks this repository's releases for its own updates.
 - **No OTA Shield install or switch-on.** OpenDash can install [OTA Shield](https://codeberg.org/pitzel/ota-shield) from its Apps screen and start its block. S1 Dash does neither, because blocking firmware updates also blocks safety and recall fixes. If you install OTA Shield yourself, S1 Dash still shows its status in **Settings → Updates**.
-- **Coming next: full animated themes.** Complete riding-screen layouts with their own animation for every drive mode, a start-up animation, day and night looks, an unlock animation on the lock screen, and an optional engine sound per theme. The first six are Pulse, RS Blades, Ribbon, Ember, Warp and Terrain.
+- **Full animated layouts.** Complete riding screens with their own animation for every drive mode, a start-up animation, day and night looks, an unlock animation on the lock screen, and an engine sound to suit: Pulse, RS Blades, Ribbon, Ember, Warp, Terrain, Dragon Gate and Mixtape. Pick one in **Settings → Display → Layout**. Dragon Gate and Mixtape also play short sounds of their own.
+- **Android Auto on every full layout.** One key opens it, parked or riding.
 
 Everything else works as it does in OpenDash.
 
@@ -171,7 +172,8 @@ Release builds are signed by the release workflow with this repository's own key
 - **[OpenDash](https://github.com/abhijithvijayan/opendash)** by [Abhijith Vijayan](https://github.com/abhijithvijayan), which S1 Dash is built on. If you find S1 Dash useful, consider [supporting OpenDash](https://github.com/abhijithvijayan/opendash#readme).
 - OpenDash's beta testers, including Sid and Jacob ([pitzel](https://codeberg.org/pitzel)).
 - The **Carbon GT**, **Neon Pulse**, **Emerald Stealth**, **Crimson Track** and **Glacier Light** colour themes were adapted in OpenDash from a community theme patch by [@jbadboy007](https://github.com/jbadboy007).
-- The font is [Archivo](https://fonts.google.com/specimen/Archivo), under the SIL Open Font License.
+- The font is [Archivo](https://fonts.google.com/specimen/Archivo), under the SIL Open Font License. Two layouts add their own: [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) and [Inter](https://fonts.google.com/specimen/Inter) (Dragon Gate), and [Righteous](https://fonts.google.com/specimen/Righteous) (Mixtape), under the same licence, and [Permanent Marker](https://fonts.google.com/specimen/Permanent+Marker) (Mixtape), under the Apache License 2.0.
+- The layout sounds are synthesised by `tool/sounds/make_cues.py`. Nothing in them is sampled.
 
 ## Disclaimer
 

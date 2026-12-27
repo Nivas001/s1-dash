@@ -97,14 +97,17 @@ void drawText(
   bool middle = false,
   List<Shadow>? shadows,
   bool italic = false,
+  String family = DashText.family,
+  bool narrow = false,
 }) {
   final tp = TextPainter(
     text: TextSpan(
       text: s,
       style: TextStyle(
-        fontFamily: DashText.family,
+        fontFamily: family,
         fontSize: size,
         fontWeight: weight,
+        fontVariations: faceAxes(family, size, weight, narrow: narrow),
         color: color,
         letterSpacing: spacing,
         shadows: shadows,
@@ -128,14 +131,17 @@ double textWidth(
   required double size,
   FontWeight weight = FontWeight.w400,
   double spacing = 0,
+  String family = DashText.family,
+  bool narrow = false,
 }) {
   final tp = TextPainter(
     text: TextSpan(
       text: s,
       style: TextStyle(
-        fontFamily: DashText.family,
+        fontFamily: family,
         fontSize: size,
         fontWeight: weight,
+        fontVariations: faceAxes(family, size, weight, narrow: narrow),
         letterSpacing: spacing,
       ),
     ),
@@ -143,6 +149,69 @@ double textWidth(
   )..layout();
   return tp.width;
 }
+
+/// Display faces the layouts bundle beside the app's own Archivo.
+const headingFont = 'BricolageGrotesque',
+    labelFont = 'Inter',
+    tapeFont = 'Righteous',
+    markerFont = 'PermanentMarker';
+
+/// The variable faces' axes. [narrow] is for the big speed figures, which are
+/// tall and condensed so three of them still fit a dial.
+List<FontVariation>? faceAxes(
+  String family,
+  double size,
+  FontWeight weight, {
+  bool narrow = false,
+}) => switch (family) {
+  headingFont => [
+    FontVariation('opsz', size.clamp(12, 96)),
+    const FontVariation('wght', 800),
+    FontVariation('wdth', narrow ? 75 : 100),
+  ],
+  labelFont => [
+    FontVariation('opsz', size.clamp(14, 32)),
+    FontVariation('wght', weight.value.toDouble()),
+  ],
+  _ => null,
+};
+
+/// How tall each face's figures are, as a share of the font size.
+const _figureHeight = {
+  headingFont: .673,
+  labelFont: .727,
+  tapeFont: .704,
+  markerFont: .718,
+  DashText.family: .686,
+};
+
+/// One line centred on ([x], [cy]) by its figures. A display face's line box
+/// is rarely centred on what it draws, so centring the box sits numbers low.
+void capText(
+  Canvas canvas,
+  String s,
+  double x,
+  double cy, {
+  required double size,
+  required Color color,
+  required String family,
+  double spacing = 0,
+  TextAlign align = TextAlign.center,
+  FontWeight weight = FontWeight.w400,
+  bool narrow = false,
+}) => drawText(
+  canvas,
+  s,
+  align == TextAlign.center ? x + spacing / 2 : x,
+  cy + size * _figureHeight[family]! / 2,
+  size: size,
+  color: color,
+  family: family,
+  spacing: spacing,
+  align: align,
+  weight: weight,
+  narrow: narrow,
+);
 
 /// A stadium (capsule) of width [w] and height [h] centred on [c].
 Path stadiumPath(Offset c, double w, double h) {

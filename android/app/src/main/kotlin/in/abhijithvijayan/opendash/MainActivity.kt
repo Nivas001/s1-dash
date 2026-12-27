@@ -44,11 +44,14 @@ class MainActivity : FlutterActivity() {
         media = null
         bluetooth?.dispose()
         bluetooth = null
+        layoutSounds?.dispose()
+        layoutSounds = null
     }
 
     private var vehicle: VehicleChannel? = null
     private var media: MediaBridge? = null
     private var bluetooth: BluetoothBridge? = null
+    private var layoutSounds: LayoutSounds? = null
     private var lastConfig: Configuration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -96,6 +99,7 @@ class MainActivity : FlutterActivity() {
         vehicle = channel
         media = MediaBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger, channel::bluetoothWitness)
         bluetooth = BluetoothBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        layoutSounds = LayoutSounds(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         DashIsland.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
     }
 

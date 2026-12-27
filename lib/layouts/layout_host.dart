@@ -6,7 +6,10 @@ import '../providers/mock_provider.dart';
 import '../state/theme_state.dart';
 import 'dash_layout.dart';
 import 'blades_painter.dart';
+import 'dragon_painter.dart';
 import 'ember_painter.dart';
+import 'layout_sounds.dart';
+import 'mixtape_painter.dart';
 import 'pulse_painter.dart';
 import 'ribbon_painter.dart';
 import 'terrain_painter.dart';
@@ -80,6 +83,12 @@ class _LayoutHostState extends ConsumerState<LayoutHost>
     ref.listen(unlockRevealProvider, (_, started) {
       if (started != null) _bootAt = _clock.value + unlockIrisAt;
     });
+    // Its own sounds, for the layouts that have them.
+    ref.listen(vehicleProvider.select(cueStateOf), (prev, next) {
+      if (prev == null) return;
+      final cue = cueFor(prev, next);
+      if (cue != null) ref.read(layoutCuesProvider).play(widget.layout, cue);
+    });
     _track(frame);
     return RepaintBoundary(
       child: ValueListenableBuilder<double>(
@@ -115,4 +124,6 @@ LayoutArt artFor(DashLayout layout) => switch (layout) {
   DashLayout.ribbon => RibbonArt(),
   DashLayout.warp => WarpArt(),
   DashLayout.terrain => TerrainArt(),
+  DashLayout.dragon => DragonArt(),
+  DashLayout.mixtape => MixtapeArt(),
 };

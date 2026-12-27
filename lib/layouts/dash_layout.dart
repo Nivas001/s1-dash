@@ -30,9 +30,26 @@ enum DashLayout {
     'Terrain',
     'Ridgelines that roll and rise with your ride',
     SoundPreset.vintage,
+  ),
+  dragon(
+    'Dragon Gate',
+    'A koi that grows with your speed and becomes a dragon in Hyper',
+    SoundPreset.eclipse,
+    cues: true,
+  ),
+  mixtape(
+    'Mixtape',
+    'A cassette whose reels and beat follow your speed',
+    SoundPreset.vintage,
+    cues: true,
   );
 
-  const DashLayout(this.label, this.description, this.sound);
+  const DashLayout(
+    this.label,
+    this.description,
+    this.sound, {
+    this.cues = false,
+  });
 
   final String label;
   final String description;
@@ -41,6 +58,10 @@ enum DashLayout {
   /// plays its motor sound through its own speaker, following the motor; a
   /// layout only picks which of its presets to use (see [layoutSoundProvider]).
   final SoundPreset? sound;
+
+  /// Has short sounds of its own for starting up and for each drive mode
+  /// (`layout_sounds.dart`).
+  final bool cues;
 
   /// Whether this layout draws the whole riding screen itself.
   bool get full => this != standard;

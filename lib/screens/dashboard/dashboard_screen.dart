@@ -10,6 +10,7 @@ import '../../state/theme_state.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../../widgets/controls/apps_swipe_zone.dart';
+import '../../widgets/controls/projection_key.dart';
 import '../../widgets/controls/trunk_button.dart';
 import '../../state/apps_state.dart';
 import '../../state/riding_lockout.dart';
@@ -184,7 +185,11 @@ class _FullLayout extends StatelessWidget {
             builder: (context, ref, _) {
               final resume = ref.watch(projectionResumeProvider);
               final hidden = resume == null || (!resume.projection && ref.watch(ridingLockoutProvider));
-              return hidden ? const SizedBox.shrink() : RepaintBoundary(child: ResumeProjectionChip(name: resume.chipName));
+              // With no app to go back to, Android Auto itself: always there,
+              // riding too, and never moving from its place.
+              return RepaintBoundary(
+                child: hidden ? const ProjectionKey() : ResumeProjectionChip(name: resume.chipName),
+              );
             },
           ),
         ),

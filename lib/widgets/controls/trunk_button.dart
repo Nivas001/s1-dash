@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../layouts/layout_skin.dart';
 import '../../providers/mock_provider.dart';
 import '../../state/riding_lockout.dart';
 import '../../state/theme_state.dart';
@@ -63,12 +64,38 @@ class TrunkButton extends ConsumerStatefulWidget {
 class _TrunkButtonState extends ConsumerState<TrunkButton> {
   bool _down = false;
 
+  /// The same key in a full layout's own look.
+  Widget _skinned(LayoutSkin skin) => AnimatedOpacity(
+        opacity: widget.enabled ? 1 : 0.45,
+        duration: DashMotion.fast,
+        child: IgnorePointer(
+          ignoring: !widget.enabled,
+          child: SkinnedKey(
+            skin: skin,
+            width: TrunkButton.width,
+            height: TrunkButton.height,
+            lit: widget.open,
+            onTap: widget.onTap,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Transform.scale(scale: 1.35, child: TrunkOpenIcon(color: skin.inkFor(widget.open))),
+                const SizedBox(height: 14),
+                Text(widget.open ? 'OPEN' : 'TRUNK', style: skin.text(19, on: widget.open)),
+              ],
+            ),
+          ),
+        ),
+      );
+
   void _set(bool down) {
     if (_down != down) setState(() => _down = down);
   }
 
   @override
   Widget build(BuildContext context) {
+    final skin = ref.watch(layoutSkinProvider);
+    if (skin != null) return _skinned(skin);
     final theme = ref.watch(uiThemeProvider);
     final accent = widget.open ? theme.warning : theme.bone;
     final fill = widget.open

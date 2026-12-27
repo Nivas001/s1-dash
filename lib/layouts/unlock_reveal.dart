@@ -76,6 +76,8 @@ Color unlockAccent(DashLayout layout) => switch (layout) {
   DashLayout.ribbon => const Color(0xFFFFC46B),
   DashLayout.warp => const Color(0xFF6FB6FF),
   DashLayout.terrain => const Color(0xFFFF5A36),
+  DashLayout.dragon => const Color(0xFFFFC93C),
+  DashLayout.mixtape => const Color(0xFFFF5C93),
   DashLayout.standard => const Color(0xFFFF6A2A),
 };
 
