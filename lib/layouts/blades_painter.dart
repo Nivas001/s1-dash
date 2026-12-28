@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// RS Blades: mirrored banks of glass blades lean in toward a central
 /// circle and reflect in a dark floor. Blades light from the centre out with
@@ -286,22 +287,24 @@ class BladesArt extends LayoutArt {
       middle: true,
     );
     c.restore();
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.blades,
       const Offset(540 - 16, 180),
       -1,
       f.turnLeft,
       times.now,
-      26,
+      34,
       dim: dim,
     );
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.blades,
       const Offset(740 + 16, 180),
       1,
       f.turnRight,
       times.now,
-      26,
+      34,
       dim: dim,
     );
     drawText(

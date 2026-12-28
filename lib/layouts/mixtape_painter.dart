@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// Mixtape: a cassette. Its reels turn with the wheel, the sound bars and the
 /// stripes keep a beat that quickens with speed, and the tape left on the
@@ -215,8 +216,24 @@ class MixtapeArt extends LayoutArt {
 
     _number(c, f, m, settled: inn >= 1, moving: mt < .84 && out > .05);
     _meters(c, f, m, pulse, n);
-    turnArrow(c, const Offset(144, 580), -1, f.turnLeft, times.now, 46);
-    turnArrow(c, const Offset(1124, 580), 1, f.turnRight, times.now, 46);
+    turnSignal(
+      c,
+      SignalStyle.bars,
+      const Offset(144, 580),
+      -1,
+      f.turnLeft,
+      times.now,
+      46,
+    );
+    turnSignal(
+      c,
+      SignalStyle.bars,
+      const Offset(1124, 580),
+      1,
+      f.turnRight,
+      times.now,
+      46,
+    );
   }
 
   void _stripes(Canvas c, Pal m, double sf) {

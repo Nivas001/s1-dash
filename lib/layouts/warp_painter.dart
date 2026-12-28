@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// Warp: a starfield. Parked, the stars drift and twinkle; with speed they
 /// stretch into streaks rushing out from the centre, and Hyper opens a tunnel
@@ -353,22 +354,24 @@ class WarpArt extends LayoutArt {
       );
       c.restore();
     }
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.streaks,
       const Offset(vx - 232 - 19, vy),
       -1,
       f.turnLeft,
       times.now,
-      30,
+      44,
       dim: dim,
     );
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.streaks,
       const Offset(vx + 232 + 19, vy),
       1,
       f.turnRight,
       times.now,
-      30,
+      44,
       dim: dim,
     );
     modeSplash(

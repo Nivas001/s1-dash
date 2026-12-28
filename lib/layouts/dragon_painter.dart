@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// Dragon Gate: a koi circles the speed. The faster the ride, the longer it
 /// grows and the harder the water swirls; Sport turns it black and gold, and
@@ -371,8 +372,24 @@ class DragonArt extends LayoutArt {
     _moon(c, f, times, m, t, boot, n);
     _creature(c, m, v, boot);
     _slips(c, f, m, boot);
-    turnArrow(c, const Offset(206, 392), -1, f.turnLeft, t, 46);
-    turnArrow(c, const Offset(1074, 392), 1, f.turnRight, t, 46);
+    turnSignal(
+      c,
+      SignalStyle.fish,
+      const Offset(206, 392),
+      -1,
+      f.turnLeft,
+      t,
+      46,
+    );
+    turnSignal(
+      c,
+      SignalStyle.fish,
+      const Offset(1074, 392),
+      1,
+      f.turnRight,
+      t,
+      46,
+    );
   }
 
   void _water(Canvas c, Pal m, double v, double sf, double t) {

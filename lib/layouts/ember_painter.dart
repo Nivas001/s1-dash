@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// Ember: a wide capsule of glowing radial ticks around a sunset road. The
 /// left half of the ring fills with speed, the right half with power. A mode
@@ -341,10 +342,11 @@ class EmberArt extends LayoutArt {
           ),
         ],
       );
-      if (int.tryParse(speed) != null) {
+      final unit = unitFor(f, 'KM/H');
+      if (unit.isNotEmpty) {
         drawText(
           c,
-          'KM/H',
+          unit,
           _cx,
           _cy + 36,
           size: 14,
@@ -495,8 +497,26 @@ class EmberArt extends LayoutArt {
       }
       c.restore();
     }
-    turnArrow(c, const Offset(62, _cy), -1, f.turnLeft, t, 26, dim: dim);
-    turnArrow(c, const Offset(1218, _cy), 1, f.turnRight, t, 26, dim: dim);
+    turnSignal(
+      c,
+      SignalStyle.flame,
+      const Offset(62, _cy),
+      -1,
+      f.turnLeft,
+      t,
+      30,
+      dim: dim,
+    );
+    turnSignal(
+      c,
+      SignalStyle.flame,
+      const Offset(1218, _cy),
+      1,
+      f.turnRight,
+      t,
+      30,
+      dim: dim,
+    );
     // The mode name, rising under the capsule's top after a change.
     if (times.changed && mt < 1.8 && mt >= 0) {
       final al = mt < .22 ? mt / .22 : (mt > 1.2 ? (1.8 - mt) / .6 : 1.0);

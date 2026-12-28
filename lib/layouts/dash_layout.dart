@@ -42,6 +42,60 @@ enum DashLayout {
     'A cassette whose reels and beat follow your speed',
     SoundPreset.vintage,
     cues: true,
+  ),
+  roar(
+    'Roar',
+    'A tiger holds your speed in its jaws and gets fiercer as you ride',
+    SoundPreset.bolt,
+    cues: true,
+  ),
+  departures(
+    'Departures',
+    'A railway flap board on a wall that paints the view going by',
+    SoundPreset.vintage,
+    cues: true,
+  ),
+  turbo(
+    'Turbo',
+    'A 16-bit racing game with a new stage for every mode',
+    SoundPreset.bolt,
+    cues: true,
+  ),
+  wave(
+    'Big Wave',
+    'A woodblock sea whose waves rise around the sun with your speed',
+    SoundPreset.eclipse,
+    cues: true,
+  ),
+  hole(
+    'Black Hole',
+    'Your speed in the dark heart of a black hole, hot gas racing round it',
+    SoundPreset.eclipse,
+    cues: true,
+  ),
+  truck(
+    'Horn OK',
+    'Indian truck art: petals spin and a little truck rolls past with your speed',
+    SoundPreset.bolt,
+    cues: true,
+  ),
+  pinball(
+    'Multiball',
+    'A pinball table whose balls race faster, and multiply, as you ride',
+    SoundPreset.bolt,
+    cues: true,
+  ),
+  other(
+    'Other Side',
+    'A lantern forest where the air tears open onto a storm world as you ride',
+    SoundPreset.eclipse,
+    cues: true,
+  ),
+  duck(
+    'Duck Dash',
+    'A jump-and-run game in felt: Pim the duck runs as fast as you ride',
+    SoundPreset.vintage,
+    cues: true,
   );
 
   const DashLayout(

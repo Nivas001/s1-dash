@@ -78,6 +78,15 @@ Color unlockAccent(DashLayout layout) => switch (layout) {
   DashLayout.terrain => const Color(0xFFFF5A36),
   DashLayout.dragon => const Color(0xFFFFC93C),
   DashLayout.mixtape => const Color(0xFFFF5C93),
+  DashLayout.roar => const Color(0xFFFF8A24),
+  DashLayout.departures => const Color(0xFFFFB63C),
+  DashLayout.turbo => const Color(0xFFFF6A3C),
+  DashLayout.wave => const Color(0xFFE8603C),
+  DashLayout.hole => const Color(0xFFFF7A2A),
+  DashLayout.truck => const Color(0xFFFF9A1E),
+  DashLayout.pinball => const Color(0xFFFF9A30),
+  DashLayout.other => const Color(0xFF8FF5A8),
+  DashLayout.duck => const Color(0xFFFFD34A),
   DashLayout.standard => const Color(0xFFFF6A2A),
 };
 

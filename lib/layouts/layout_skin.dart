@@ -6,10 +6,20 @@ import '../providers/mock_provider.dart';
 import '../state/theme_state.dart';
 import '../theme/tokens.dart';
 import 'dash_layout.dart';
+import 'departures_painter.dart';
+import 'duck_painter.dart';
 import 'dragon_painter.dart';
+import 'layout_batch.dart' show rrect;
 import 'layout_kit.dart';
+import 'hole_painter.dart';
 import 'mixtape_painter.dart';
+import 'other_painter.dart';
+import 'pinball_painter.dart';
 import 'ride_frame.dart';
+import 'roar_painter.dart';
+import 'truck_painter.dart';
+import 'turbo_painter.dart';
+import 'wave_painter.dart';
 
 enum KeyShape {
   /// A paper scroll between two wooden rods.
@@ -17,6 +27,18 @@ enum KeyShape {
 
   /// A chunky tape-deck key that sinks when lit.
   deck,
+
+  /// A card torn by claws.
+  claw,
+
+  /// Two halves of a split flap in a dark frame.
+  flap,
+
+  /// A box with stepped corners, from a 16-bit game.
+  pixel,
+
+  /// A printed seal with a second line inside its edge.
+  seal,
 }
 
 /// How a layout dresses the dashboard's own keys (trunk, Android Auto), so
@@ -42,9 +64,12 @@ class LayoutSkin {
 
   TextStyle text(double size, {bool on = false}) => TextStyle(
     fontFamily: family,
-    fontSize: size,
+    // The pixel face runs far wider than the rest.
+    fontSize: shape == KeyShape.pixel ? size * .82 : size,
     height: 1,
-    fontWeight: shape == KeyShape.scroll ? FontWeight.w700 : null,
+    fontWeight: shape == KeyShape.scroll || shape == KeyShape.flap
+        ? FontWeight.w700
+        : null,
     fontVariations: faceAxes(family, size, FontWeight.w700),
     color: inkFor(on),
   );
@@ -75,10 +100,42 @@ LayoutSkin? layoutSkin(DashLayout layout, RideMode mode, bool night) {
         litInk: const Color(0xFF17171A),
         trim: i.ink,
       );
+    case DashLayout.roar:
+      return _cardSkin(KeyShape.claw, roarFont, roarInk(mode, night));
+    case DashLayout.departures:
+      return _cardSkin(KeyShape.flap, boardFont, boardInk(mode, night));
+    case DashLayout.turbo:
+      return _cardSkin(KeyShape.pixel, pixelFont, turboInk(mode, night));
+    case DashLayout.wave:
+      return _cardSkin(KeyShape.seal, waveFont, waveInk(mode, night));
+    case DashLayout.hole:
+      return _cardSkin(KeyShape.seal, boardFont, holeInk(mode, night));
+    case DashLayout.truck:
+      return _cardSkin(KeyShape.scroll, truckFont, truckInk(mode, night));
+    case DashLayout.pinball:
+      return _cardSkin(KeyShape.pixel, roarFont, pinballInk(mode, night));
+    case DashLayout.other:
+      return _cardSkin(KeyShape.seal, headingFont, otherInk(mode, night));
+    case DashLayout.duck:
+      return _cardSkin(KeyShape.seal, waveFont, duckInk(mode, night));
     default:
       return null;
   }
 }
+
+LayoutSkin _cardSkin(
+  KeyShape shape,
+  String family,
+  ({Color card, Color ink, Color lit, Color litInk}) i,
+) => LayoutSkin(
+  shape: shape,
+  family: family,
+  paper: i.card,
+  ink: i.ink,
+  lit: i.lit,
+  litInk: i.litInk,
+  trim: i.ink,
+);
 
 /// The current layout's skin, following the drive mode and day or night.
 final layoutSkinProvider = Provider<LayoutSkin?>((ref) {
@@ -185,6 +242,39 @@ class _KeyPainter extends CustomPainter {
         );
         c.drawRRect(at(0), face);
         c.drawRRect(at(0).deflate(1), edge);
+      case KeyShape.claw:
+        final p = clawPath(0, 0, size.width, size.height);
+        c.drawPath(p.shift(const Offset(4, 6)), Paint()..color = shadow);
+        c.drawPath(p, face);
+      case KeyShape.flap:
+        c.drawRRect(
+          RRect.fromRectAndRadius(r.inflate(5), const Radius.circular(14)),
+          Paint()..color = Color.lerp(skin.paper, const Color(0xFF000000), .4)!,
+        );
+        c.drawRRect(
+          RRect.fromRectAndRadius(r, const Radius.circular(10)),
+          face,
+        );
+        c.drawRect(
+          Rect.fromLTWH(0, size.height / 2 - 1, size.width, 2),
+          Paint()..color = const Color(0x66000000),
+        );
+      case KeyShape.pixel:
+        c.drawPath(
+          pixelBox(0, 0, size.width, size.height),
+          Paint()..color = skin.inkFor(lit),
+        );
+        c.drawPath(pixelBox(4, 4, size.width - 8, size.height - 8), face);
+      case KeyShape.seal:
+        c.drawRRect(
+          rrect(3, 5, size.width, size.height, 14),
+          Paint()..color = shadow,
+        );
+        c.drawRRect(rrect(0, 0, size.width, size.height, 14), face);
+        c.drawRRect(
+          rrect(5, 5, size.width - 10, size.height - 10, 9),
+          edge..color = skin.inkFor(lit).withValues(alpha: .5),
+        );
     }
   }
 

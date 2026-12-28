@@ -7,6 +7,7 @@ import 'package:opendash/layouts/dash_layout.dart';
 import 'package:opendash/layouts/layout_sounds.dart';
 import 'package:opendash/layouts/ride_frame.dart';
 import 'package:opendash/main.dart';
+import 'package:opendash/models/vehicle_data.dart';
 import 'package:opendash/providers/mock_provider.dart';
 import 'package:opendash/services/mock_platform_service.dart';
 import 'package:opendash/services/platform_provider.dart';
@@ -40,6 +41,64 @@ void main() {
     expect(cueFor(eco, eco), isNull);
     expect(cueFor(eco, parked), isNull);
     expect(cueFor(parked, (parked: true, mode: RideMode.sport)), isNull);
+  });
+
+  group('the riding loop', () {
+    test('there is one for every layout with sounds', () {
+      for (final l in DashLayout.values) {
+        expect(rideAsset(l) != null, l.cues, reason: l.name);
+        if (rideAsset(l) case final a?) {
+          expect(File(a).existsSync(), isTrue, reason: a);
+        }
+      }
+    });
+
+    test('is silent stopped, and always faster and louder with speed', () {
+      expect(rideToneFor(0).level, 0);
+      for (var s = 2; s <= 110; s++) {
+        expect(rideToneFor(s).rate, greaterThan(rideToneFor(s - 1).rate));
+        expect(rideToneFor(s).level, greaterThan(rideToneFor(s - 1).level));
+      }
+      // What the head unit's player can do.
+      expect(rideToneFor(1).rate, greaterThan(.5));
+      expect(rideToneFor(200).rate, lessThanOrEqualTo(2));
+    });
+
+    test('goes quiet for calls, music, park and a silent scooter', () {
+      const riding = VehicleData(speed: 40, vehicleState: VehicleState.ready);
+      expect(rideLoopStateOf(riding).quiet, isFalse);
+      for (final v in [
+        riding.copyWith(callActive: true),
+        riding.copyWith(callIncoming: true),
+        riding.copyWith(mediaPlaying: true),
+        riding.copyWith(hhmisStale: true),
+        riding.copyWith(vehicleState: VehicleState.parked),
+      ]) {
+        expect(rideLoopStateOf(v).quiet, isTrue);
+      }
+    });
+
+    test('follows the speed, says nothing twice, and stops once', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final calls = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(LayoutCues.channel, (call) async {
+            calls.add(call.method);
+            return null;
+          });
+      final loop = RideLoop(DashLayout.turbo);
+      await loop.update(speed: 0, quiet: false, volume: 60);
+      expect(calls, isEmpty);
+      await loop.update(speed: 30, quiet: false, volume: 60);
+      await loop.update(speed: 30, quiet: false, volume: 60);
+      await loop.update(speed: 31, quiet: false, volume: 60);
+      await loop.update(speed: 31, quiet: true, volume: 60);
+      await loop.stop();
+      expect(calls, ['ride', 'ride', 'rideStop']);
+      final none = RideLoop(DashLayout.ember);
+      await none.update(speed: 30, quiet: false, volume: 60);
+      expect(calls, hasLength(3));
+    });
   });
 
   group('playing', () {

@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// Ribbon: an arch woven from fine glowing strands over a thin speed readout,
 /// reflected on a glossy floor. The ribbon fills with light from left to
@@ -421,22 +422,24 @@ class RibbonArt extends LayoutArt {
       );
       c.restore();
     }
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.strands,
       const Offset(_cx - 240 - 18, 440),
       -1,
       f.turnLeft,
       times.now,
-      30,
+      42,
       dim: dim,
     );
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.strands,
       const Offset(_cx + 240 + 18, 440),
       1,
       f.turnRight,
       times.now,
-      30,
+      42,
       dim: dim,
     );
     modeSplash(

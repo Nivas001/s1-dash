@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// Terrain: bold Swiss type beside a landscape of stacked ridgelines. The
 /// ridges roll toward you at your speed and rise with the power you use; a
@@ -202,22 +203,24 @@ class TerrainArt extends LayoutArt {
       );
       c.restore();
     }
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.ridges,
       const Offset(300 - 14, 152),
       -1,
       f.turnLeft,
       times.now,
-      22,
+      30,
       dim: dim,
     );
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.ridges,
       const Offset(370 + 14, 152),
       1,
       f.turnRight,
       times.now,
-      22,
+      30,
       dim: dim,
     );
     modeSplash(

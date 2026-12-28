@@ -154,7 +154,12 @@ double textWidth(
 const headingFont = 'BricolageGrotesque',
     labelFont = 'Inter',
     tapeFont = 'Righteous',
-    markerFont = 'PermanentMarker';
+    markerFont = 'PermanentMarker',
+    roarFont = 'BowlbyOne',
+    boardFont = 'BarlowCondensed',
+    pixelFont = 'PressStart2P',
+    waveFont = 'LilitaOne',
+    truckFont = 'Shrikhand';
 
 /// The variable faces' axes. [narrow] is for the big speed figures, which are
 /// tall and condensed so three of them still fit a dial.
@@ -176,12 +181,20 @@ List<FontVariation>? faceAxes(
   _ => null,
 };
 
-/// How tall each face's figures are, as a share of the font size.
+/// Twice the height of the middle of each face's figures above the baseline,
+/// as a share of the font size: how tall they are, for faces that sit on it.
+double figureHeight(String family) => _figureHeight[family] ?? .7;
+
 const _figureHeight = {
   headingFont: .673,
   labelFont: .727,
   tapeFont: .704,
   markerFont: .718,
+  roarFont: .737,
+  boardFont: .705,
+  pixelFont: 1.125,
+  waveFont: .698,
+  truckFont: .66,
   DashText.family: .686,
 };
 
@@ -304,95 +317,6 @@ void strokeLines(
   );
 }
 
-/// The S1 Dash indicator: a solid arrow that sweeps on from tail to tip with
-/// a short trail, then fades off. [center] is the arrow's middle; [s] its size.
-void turnArrow(
-  Canvas canvas,
-  Offset center,
-  int dir,
-  bool on,
-  double t,
-  double s, {
-  Color? color,
-  Color? dim,
-}) {
-  final col = color ?? const Color(0xFF34E06A);
-  final l = s * 1.3, h = s * .96;
-  Path shape(Offset c, double len, double ht) {
-    final pts = [
-      Offset(len / 2, 0),
-      Offset(len / 2 - len * .48, -ht / 2),
-      Offset(len / 2 - len * .48, -ht * .2),
-      Offset(-len / 2, -ht * .2),
-      Offset(-len / 2, ht * .2),
-      Offset(len / 2 - len * .48, ht * .2),
-      Offset(len / 2 - len * .48, ht / 2),
-    ];
-    final p = Path();
-    for (var i = 0; i < pts.length; i++) {
-      final x = c.dx + dir * pts[i].dx, y = c.dy + pts[i].dy;
-      i == 0 ? p.moveTo(x, y) : p.lineTo(x, y);
-    }
-    return p..close();
-  }
-
-  final ph = (t * 1.6) % 1;
-  final a = !on ? 0.0 : (ph < .62 ? 1.0 : math.max(0.0, 1 - (ph - .62) / .1));
-  final sweep = on && ph < .62 ? easeOut(clampD(ph / .2, 0, 1)) : 1.0;
-  if (dim != null && a < 1) {
-    canvas.drawPath(
-      shape(center, l, h),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = math.max(1.2, s * .055)
-        ..color = dim,
-    );
-  }
-  if (a <= 0) return;
-  if (ph < .32) {
-    for (var k = 1; k <= 2; k++) {
-      canvas.drawPath(
-        shape(center - Offset(dir * k * s * .36, 0), l, h),
-        Paint()..color = withA(col, (1 - ph / .32) * .24 / k),
-      );
-    }
-  }
-  canvas.save();
-  if (sweep < 1) {
-    final x0 = center.dx - dir * (l / 2 + 6), x1 = x0 + dir * (l + 12) * sweep;
-    canvas.clipRect(
-      Rect.fromLTRB(
-        math.min(x0, x1) - (dir < 0 ? s : 0),
-        center.dy - h * 2,
-        math.max(x0, x1) + (dir > 0 ? s : 0),
-        center.dy + h * 2,
-      ),
-    );
-  }
-  final p = shape(center, l, h);
-  canvas.drawPath(
-    p,
-    Paint()
-      ..color = withA(col, a * .7)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, s * .3),
-  );
-  canvas.drawPath(p, Paint()..color = withA(col, a));
-  canvas.drawPath(
-    p,
-    Paint()
-      ..color = withA(col, a)
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = s * .11,
-  );
-  canvas.drawPath(
-    shape(center - Offset(0, h * .06), l * .78, h * .5),
-    Paint()..color = withA(const Color(0xFFFFFFFF), a * .28),
-  );
-  canvas.restore();
-}
-
 ui.Gradient linearV(
   double y0,
   double y1,
@@ -406,6 +330,9 @@ abstract class LayoutArt {
   double _last = -1;
 
   void draw(Canvas c, RideFrame f, LayoutTimes times, bool night, double dt);
+
+  /// Lets go of pictures and kept text when the layout closes.
+  void dispose() {}
 }
 
 /// Paints a [LayoutArt] scaled to the widget, handing it the time since its
@@ -558,6 +485,10 @@ String speedOrState(RideFrame f) {
   return f.speed.round().toString();
 }
 
-/// The unit under the readout, empty when the readout is a letter.
-String unitFor(RideFrame f, String unit) =>
-    int.tryParse(speedOrState(f)) == null ? '' : unit;
+/// The unit under the readout: empty when the readout is a letter, but with
+/// the speed in reverse, where R has taken the number's place.
+String unitFor(RideFrame f, String unit) => f.reverse
+    ? '${f.speed.round()} $unit'
+    : int.tryParse(speedOrState(f)) == null
+    ? ''
+    : unit;

@@ -125,13 +125,19 @@ class DisplaySection extends ConsumerWidget {
         ToggleRow(
           key: const ValueKey('layout-cues'),
           label: 'Layout sounds',
-          caption:
-              'Dragon Gate and Mixtape play a short sound of their own at start-up and for each drive mode',
+          caption: 'The animated layouts have their own sounds at start-up and for each drive mode',
           value: ref.watch(layoutCuesOnProvider),
           onChanged: ref.read(layoutCuesOnProvider.notifier).set,
         ),
         if (ref.watch(layoutCuesOnProvider) &&
-            ref.watch(dashLayoutProvider).cues)
+            ref.watch(dashLayoutProvider).cues) ...[
+          ToggleRow(
+            key: const ValueKey('layout-ride-sound'),
+            label: 'Sound follows your speed',
+            caption: 'A quiet loop that gets faster and higher as you ride. Silent when stopped, during calls and while your music plays',
+            value: ref.watch(layoutRideSoundProvider),
+            onChanged: ref.read(layoutRideSoundProvider.notifier).set,
+          ),
           SliderRow(
             key: const ValueKey('layout-cue-volume'),
             label: 'Layout sound volume',
@@ -144,6 +150,7 @@ class DisplaySection extends ConsumerWidget {
                 .read(layoutCuesProvider)
                 .play(ref.read(dashLayoutProvider), LayoutCue.start),
           ),
+        ],
         ToggleRow(
           key: const ValueKey('unlock-animation'),
           label: 'Unlock animation',
