@@ -101,6 +101,7 @@ class MainActivity : FlutterActivity() {
         bluetooth = BluetoothBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         layoutSounds = LayoutSounds(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         DashIsland.attach(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        PhoneRemote.attach(flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
