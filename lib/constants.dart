@@ -1,5 +1,5 @@
 const appName = 'S1 Dash';
-const appVersion = '0.4.0';
+const appVersion = '0.5.0';
 const repoUrl = 'github.com/Nivas001/s1-dash';
 
 /// Where OpenDash's own releases are published (`owner/repo` on GitHub).

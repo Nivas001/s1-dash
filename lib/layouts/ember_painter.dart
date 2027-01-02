@@ -320,10 +320,7 @@ class EmberArt extends LayoutArt {
     // Readouts.
     final ta = clampD(bk * 2.4 - 1.3, 0, 1);
     if (ta > 0) {
-      c.saveLayer(
-        Offset.zero & layoutSize,
-        Paint()..color = withA(const Color(0xFF000000), ta),
-      );
+      fadeLayer(c, ta);
       final speed = speedOrState(f);
       drawText(
         c,

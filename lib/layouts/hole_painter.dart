@@ -492,8 +492,9 @@ class HoleArt extends LayoutArt {
       const Rect.fromLTWH(0, 0, 1280, 660),
       Paint()..color = withA(const Color(0xFFFFFFFF), lerpD(.86, 1, sf)),
     );
-    c.save();
-    if (night) c.saveLayer(null, Paint()..blendMode = BlendMode.plus);
+    // By night the lights add to what is under them. Straight onto the
+    // screen: a layer for each pass meant two more full screens to draw.
+    final add = night ? BlendMode.plus : BlendMode.srcOver;
     for (var k = 0; k < 7; k++) {
       final ring = _rings[4 + k * 4];
       if (ring.q > reach) continue;
@@ -503,8 +504,19 @@ class HoleArt extends LayoutArt {
       if ((aIdx < 64) != !front) continue;
       final pt = ring.p[aIdx % ring.p.length],
           z = (46 + 34 * sf) * (k.isOdd ? .8 : 1.15);
-      glow(c, pt, z / 2, k.isOdd ? p.col('ac') : p.col('d2'), lerpD(.5, 1, sf));
-      c.drawCircle(pt, 3 + sf * 2, fillOf(shade(p.col('d1'), 1.4)));
+      glow(
+        c,
+        pt,
+        z / 2,
+        k.isOdd ? p.col('ac') : p.col('d2'),
+        lerpD(.5, 1, sf),
+        add,
+      );
+      c.drawCircle(
+        pt,
+        3 + sf * 2,
+        fillOf(shade(p.col('d1'), 1.4))..blendMode = add,
+      );
     }
     // Rocks fall in.
     for (final o in _rocks) {
@@ -532,11 +544,51 @@ class HoleArt extends LayoutArt {
           lineOf(
             withA(p.col('d1'), al * (1 - kk / 9) * .9),
             o.s * lerpD(5, 2.4, u) * (1 - kk * .09),
-          ),
+          )..blendMode = add,
         );
       }
     }
-    if (night) c.restore();
+  }
+
+  /// The lock screen's space, without the hole.
+  void space(Canvas c, bool night) => c.drawImageRect(
+    _spaceImg(RideMode.normal, night),
+    const Rect.fromLTWH(0, 0, 1280, 768),
+    const Rect.fromLTWH(0, 0, 1280, 768),
+    Paint(),
+  );
+
+  /// The hole itself, [scale] of its usual size, its dark heart at [at].
+  void heart(
+    Canvas c,
+    bool night,
+    double t,
+    double dt, {
+    required Offset at,
+    required double scale,
+    required double rush,
+  }) {
+    final p = _palOf(RideMode.normal, night);
+    _go.flow += (.25 + rush * 1.6) * dt;
+    final glare = clampD(rush, 0, .7);
+    final spin = _go.flow * .62 + t * .012;
+    c.save();
+    c.translate(at.dx, at.dy);
+    c.scale(scale);
+    c.translate(-_hx, -_hy);
+    _glow(c, p, glare, night);
+    _discPass(c, p, RideMode.normal, night, false, 1, spin, glare, t);
+    c.drawCircle(
+      const Offset(_hx, _hy),
+      _hr,
+      fillOf(const Color(0xFF050204)),
+    );
+    c.drawCircle(
+      const Offset(_hx, _hy),
+      _hr,
+      lineOf(withA(shade(p.col('d1'), 1.3), .9), 4),
+    );
+    _discPass(c, p, RideMode.normal, night, true, 1, spin, glare, t);
     c.restore();
   }
 
@@ -645,3 +697,6 @@ class HoleArt extends LayoutArt {
     }
   }
 }
+
+/// The Normal colours, for the lock screen.
+Pal holePal(bool night) => (night ? _night : _day)[RideMode.normal]!;

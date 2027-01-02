@@ -117,6 +117,79 @@ class RibbonArt extends LayoutArt {
 
   static const _cx = 640.0, _cy = 560.0, _r = 420.0, _bw = 58.0, _ns = 30;
 
+  /// The glow's shape, white: a wide arch blurred once, at half size. Only
+  /// its colours change from frame to frame.
+  static const _ua = Rect.fromLTRB(100, 50, 1180, 640);
+  late final ui.Image _archImg = () {
+    final rec = ui.PictureRecorder(), c = Canvas(rec);
+    c
+      ..scale(.5)
+      ..translate(-_ua.left, -_ua.top)
+      ..drawArc(
+        Rect.fromCenter(
+          center: const Offset(_cx, _cy),
+          width: _r * 2,
+          height: _r * 1.84,
+        ),
+        math.pi,
+        math.pi,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 90
+          ..color = const Color(0xFFFFFFFF)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
+      );
+    return rec.endRecording().toImageSync(
+      _ua.width ~/ 2,
+      _ua.height ~/ 2,
+    );
+  }();
+  late final _archShader = ui.ImageShader(
+    _archImg,
+    TileMode.clamp,
+    TileMode.clamp,
+    Matrix4.identity().storage,
+  );
+
+  @override
+  void dispose() {
+    _archShader.dispose();
+    _archImg.dispose();
+  }
+
+  /// The arch in [colors], evenly spaced from [x0] to [x1] and flat beyond.
+  void _underGlow(
+    Canvas c,
+    double x0,
+    double x1,
+    List<Color> colors,
+    double alpha,
+  ) {
+    final at = <Offset>[], tex = <Offset>[], col = <Color>[];
+    void edge(double x, Color k) {
+      for (final y in [_ua.top, _ua.bottom]) {
+        at.add(Offset(x, y));
+        tex.add(Offset(x - _ua.left, y - _ua.top) / 2);
+        col.add(withA(k, k.a * alpha));
+      }
+    }
+
+    edge(_ua.left, colors.first);
+    for (final (i, k) in colors.indexed) {
+      edge(lerpD(x0, x1, i / (colors.length - 1)), k);
+    }
+    edge(_ua.right, colors.last);
+    final v = ui.Vertices(
+      VertexMode.triangleStrip,
+      at,
+      textureCoordinates: tex,
+      colors: col,
+    );
+    c.drawVertices(v, BlendMode.modulate, Paint()..shader = _archShader);
+    v.dispose();
+  }
+
   @override
   void draw(Canvas c, RideFrame f, LayoutTimes times, bool n, double dt) {
     final pals = n ? _night : _day;
@@ -160,7 +233,7 @@ class RibbonArt extends LayoutArt {
     );
 
     const x0 = _cx - _r - _bw, x1 = _cx + _r + _bw;
-    ui.Gradient strandShader(String key, double dimA) {
+    (ui.Gradient, List<Color>) strandShader(String key, double dimA) {
       final colors = <Color>[], stops = <double>[];
       for (var i = 0; i <= 24; i++) {
         final u = i / 24, x = lerpD(x0, x1, u);
@@ -170,16 +243,19 @@ class RibbonArt extends LayoutArt {
         colors.add(withA(Color.lerp(pa.col(key), pb.col(key), w)!, al));
         stops.add(u);
       }
-      return ui.Gradient.linear(
-        const Offset(x0, 0),
-        const Offset(x1, 0),
+      return (
+        ui.Gradient.linear(
+          const Offset(x0, 0),
+          const Offset(x1, 0),
+          colors,
+          stops,
+        ),
         colors,
-        stops,
       );
     }
 
-    final sa = strandShader('a0', n ? .16 : .22),
-        sb = strandShader('a1', n ? .16 : .22);
+    final (sa, _) = strandShader('a0', n ? .16 : .22);
+    final (sb, under) = strandShader('a1', n ? .16 : .22);
 
     void strands(double alpha) {
       for (var k = 0; k < _ns; k++) {
@@ -223,22 +299,7 @@ class RibbonArt extends LayoutArt {
     }
 
     // Soft glow under the arch.
-    c.drawArc(
-      Rect.fromCenter(
-        center: const Offset(_cx, _cy),
-        width: _r * 2,
-        height: _r * 1.84,
-      ),
-      math.pi,
-      math.pi,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 90
-        ..shader = sb
-        ..color = withA(const Color(0xFFFFFFFF), g0 * (n ? .16 : .12))
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20),
-    );
+    _underGlow(c, x0, x1, under, g0 * (n ? .16 : .12));
     strands(n ? .9 : .85);
     if (tw > 2.05) {
       final sk = clampD((tw - 2.05) / 1.2, 0, 1);
@@ -301,7 +362,7 @@ class RibbonArt extends LayoutArt {
 
     final ta = clampD(bk * 2.2 - .7, 0, 1);
     if (ta > 0) {
-      c.saveLayer(full, Paint()..color = withA(const Color(0xFF000000), ta));
+      fadeLayer(c, ta);
       drawText(
         c,
         speedOrState(f),

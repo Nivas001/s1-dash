@@ -707,6 +707,73 @@ class DuckArt extends LayoutArt {
     }
   }
 
+  /// The lock screen's land: sky, sewn sun, clouds and three rows of hills.
+  void land(Canvas c, bool night, double t, Offset sun, double roll) {
+    final w = _worldOf(RideMode.normal, night),
+        p = _palOf(RideMode.normal, night);
+    c.drawImageRect(
+      w.bg,
+      const Rect.fromLTWH(0, 0, 1280, 768),
+      const Rect.fromLTWH(0, 0, 1280, 768),
+      Paint(),
+    );
+    c.save();
+    c.translate(sun.dx, sun.dy);
+    c.rotate(t * .06);
+    for (var i = 0; i < 14; i++) {
+      c.rotate(2 * math.pi / 14);
+      c.drawOval(
+        Rect.fromCenter(center: const Offset(0, -76), width: 26, height: 50),
+        fillOf(withA(p.col('sun'), .6)),
+      );
+    }
+    c.drawCircle(Offset.zero, 58, fillOf(p.col('sun')));
+    c.restore();
+    for (var i = 0; i < 4; i++) {
+      final x = wrapD(i * 420 + 60 - t * 9, 1700) - 260,
+          z = const [.7, .5, .62, .85][i];
+      c.drawImageRect(
+        w.cloud,
+        const Rect.fromLTWH(0, 0, 260, 130),
+        Rect.fromLTWH(x, const [-6.0, 2.0, 20.0, -24.0][i], 260 * z, 130 * z),
+        Paint(),
+      );
+    }
+    _layer(c, w.h1, roll * .1, 356);
+    _layer(c, w.h2, roll * .24, 330);
+    _layer(c, w.h3, roll * .5, 468);
+    c.drawRect(
+      const Rect.fromLTWH(0, 640, 1280, 128),
+      fillOf(p.col('h3')),
+    );
+  }
+
+  /// Pim with his feet at the origin: asleep, standing, running at [v] or
+  /// in the [air].
+  void pim(
+    Canvas c,
+    bool night,
+    double t, {
+    double v = 0,
+    double air = 0,
+    bool sleep = false,
+  }) => _pim(
+    c,
+    _palOf(RideMode.normal, night),
+    t * 16,
+    air,
+    v,
+    false,
+    t,
+    sleep,
+  );
+
+  /// A sewn button.
+  void button(Canvas c, Offset o, double r, Color col) => _button(c, o, r, col);
+
+  /// Stitches along [p].
+  void sew(Canvas c, Path p, Color col, double w) => _stitch(c, p, col, w, .9);
+
   void _button(Canvas c, Offset o, double r, Color col) {
     c.drawCircle(o + Offset(0, r * .16), r, fillOf(shade(col, .72)));
     c.drawCircle(o, r * .9, fillOf(col));
@@ -1050,3 +1117,6 @@ class _World {
     }
   }
 }
+
+/// The Normal colours, for the lock screen.
+Pal duckPal(bool night) => (night ? _night : _day)[RideMode.normal]!;

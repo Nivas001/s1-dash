@@ -107,7 +107,7 @@ void main() {
       final tr = container.read(trueRangeProvider);
       expect(tr.confidencePercent, 40);
       expect(text(tester, 'lock-range'), '${(tr.trueRangeKm / 5).round() * 5}');
-      expect(color(tester, 'lock-range'), DashColors.ash);
+      expect(color(tester, 'lock-range')!.a, lessThan(.8), reason: 'dimmed');
       expect(find.text('~'), findsNothing);
       expect(text(tester, 'lock-range-caption'), 'km range');
     });

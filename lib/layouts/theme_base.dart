@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 
@@ -106,16 +107,41 @@ class ThemeCards {
 }
 
 /// A radial glow helper some themes reuse.
-void glow(Canvas c, Offset o, double r, Color col, double a) {
-  if (a <= 0) return;
-  c.drawCircle(
-    o,
-    r,
+void glow(
+  Canvas c,
+  Offset o,
+  double r,
+  Color col,
+  double a, [
+  BlendMode blend = BlendMode.srcOver,
+]) {
+  if (a <= 0 || r <= 0) return;
+  c.drawImageRect(
+    _glowSpot,
+    const Rect.fromLTWH(0, 0, _glowBox, _glowBox),
+    Rect.fromCircle(center: o, radius: r * _glowBox / 2 / _glowR),
     Paint()
-      ..color = withA(col, a)
-      ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .5),
+      ..filterQuality = FilterQuality.low
+      ..blendMode = blend
+      ..colorFilter = ColorFilter.mode(withA(col, a), BlendMode.modulate),
   );
 }
+
+/// A white disc blurred by half its radius, made once. The blur grows with
+/// the disc, so every glow is this picture at another size; blurring each one
+/// on every frame was the dearest thing on the screen.
+const _glowR = 64.0, _glowBox = 320.0;
+final ui.Image _glowSpot = () {
+  final rec = ui.PictureRecorder();
+  Canvas(rec).drawCircle(
+    const Offset(_glowBox / 2, _glowBox / 2),
+    _glowR,
+    Paint()
+      ..color = const Color(0xFFFFFFFF)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, _glowR * .5),
+  );
+  return rec.endRecording().toImageSync(_glowBox.toInt(), _glowBox.toInt());
+}();
 
 /// A star, [r] across, [n] points.
 Path star(Offset o, double r, double a, [int n = 5]) {

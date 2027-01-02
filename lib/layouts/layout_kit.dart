@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/rendering.dart';
 
 import '../theme/typography.dart';
@@ -100,7 +101,63 @@ void drawText(
   String family = DashText.family,
   bool narrow = false,
 }) {
-  final tp = TextPainter(
+  final tp = _kept(
+    s,
+    size: size,
+    color: color,
+    weight: weight,
+    spacing: spacing,
+    shadows: shadows,
+    italic: italic,
+    family: family,
+    narrow: narrow,
+  );
+  var dx = x;
+  if (align == TextAlign.center) dx -= tp.width / 2;
+  if (align == TextAlign.right) dx -= tp.width;
+  final dy = middle
+      ? y - tp.height / 2
+      : y - tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+  tp.paint(canvas, Offset(dx, dy));
+}
+
+/// Text laid out for the layouts and kept between frames, oldest use first.
+/// Laying out every word on every frame was most of the older layouts' work,
+/// and each one held native memory until the garbage collector came round.
+final _texts = <Object, TextPainter>{};
+const _maxTexts = 160;
+
+@visibleForTesting
+int get keptTexts => _texts.length;
+
+TextPainter _kept(
+  String s, {
+  required double size,
+  Color? color,
+  FontWeight weight = FontWeight.w400,
+  double spacing = 0,
+  List<Shadow>? shadows,
+  bool italic = false,
+  String family = DashText.family,
+  bool narrow = false,
+}) {
+  final key = (
+    s,
+    size,
+    color?.toARGB32(),
+    weight,
+    spacing,
+    italic,
+    family,
+    narrow,
+    shadows == null ? 0 : Object.hashAll(shadows),
+  );
+  final hit = _texts.remove(key);
+  if (hit != null) return _texts[key] = hit;
+  if (_texts.length >= _maxTexts) {
+    _texts.remove(_texts.keys.first)!.dispose();
+  }
+  return _texts[key] = TextPainter(
     text: TextSpan(
       text: s,
       style: TextStyle(
@@ -117,13 +174,6 @@ void drawText(
     ),
     textDirection: TextDirection.ltr,
   )..layout();
-  var dx = x;
-  if (align == TextAlign.center) dx -= tp.width / 2;
-  if (align == TextAlign.right) dx -= tp.width;
-  final dy = middle
-      ? y - tp.height / 2
-      : y - tp.computeDistanceToActualBaseline(TextBaseline.alphabetic);
-  tp.paint(canvas, Offset(dx, dy));
 }
 
 double textWidth(
@@ -134,6 +184,7 @@ double textWidth(
   String family = DashText.family,
   bool narrow = false,
 }) {
+  // Measured without tabular figures, as it always was.
   final tp = TextPainter(
     text: TextSpan(
       text: s,
@@ -147,8 +198,20 @@ double textWidth(
     ),
     textDirection: TextDirection.ltr,
   )..layout();
-  return tp.width;
+  final w = tp.width;
+  tp.dispose();
+  return w;
 }
+
+/// Starts a block drawn at [alpha]; end it with [Canvas.restore]. Fully solid,
+/// it needs no layer: a full-screen one costs the scooter's graphics chip as
+/// much as repainting the screen.
+void fadeLayer(Canvas c, double alpha) => alpha >= 1
+    ? c.save()
+    : c.saveLayer(
+        Offset.zero & layoutSize,
+        Paint()..color = withA(const Color(0xFF000000), alpha),
+      );
 
 /// Display faces the layouts bundle beside the app's own Archivo.
 const headingFont = 'BricolageGrotesque',

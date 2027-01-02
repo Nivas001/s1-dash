@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +32,24 @@ import 'layout_kit.dart';
 import 'ride_frame.dart';
 import 'unlock_reveal.dart';
 
+/// Just over one 60 Hz frame, so a calm layout draws every second one.
+const calmGap = Duration(milliseconds: 20);
+
+/// Whether half the frames will do: the scooter stands still and nothing is
+/// starting up, changing mode or signalling. A parked scene only drifts, and
+/// drawing it at full pace is wasted battery.
+bool drawsCalmly(
+  RideFrame f,
+  double now, {
+  required double modeAt,
+  required double bootAt,
+}) =>
+    f.speed == 0 &&
+    !f.turnLeft &&
+    !f.turnRight &&
+    now - modeAt > 2 &&
+    now - bootAt > 3;
+
 /// Draws a full layout behind the dashboard's controls. It owns the clock
 /// the layout animates on, and notices mode changes and start-ups so every
 /// layout can animate them the same way.
@@ -58,16 +78,16 @@ class _LayoutHostState extends ConsumerState<LayoutHost>
   late final RideLoop _loop = RideLoop(widget.layout);
   late final AppLifecycleListener _life;
   bool _front = true;
+  RideFrame _frame = const RideFrame();
+  Timer? _nap;
 
   @override
   void initState() {
     super.initState();
     // Opened by the unlock animation: start up as its iris opens.
     final e = ref.read(unlockRevealProvider.notifier).elapsed();
-    if (e != null) _bootAt = unlockIrisAt - e;
-    _ticker = createTicker(
-      (elapsed) => _clock.value = elapsed.inMicroseconds / 1e6,
-    )..start();
+    if (e != null) _bootAt = ref.read(unlockOpensAtProvider) - e;
+    _ticker = createTicker(_tick)..start();
     // Android Auto or another app on top: the dash falls silent.
     final now = WidgetsBinding.instance.lifecycleState;
     _front = now == null || now == AppLifecycleState.resumed;
@@ -80,8 +100,21 @@ class _LayoutHostState extends ConsumerState<LayoutHost>
     WidgetsBinding.instance.addPostFrameCallback((_) => _sound());
   }
 
+  void _tick(Duration elapsed) {
+    final now = _clock.value = elapsed.inMicroseconds / 1e6;
+    if (!drawsCalmly(_frame, now, modeAt: _modeAt, bootAt: _bootAt)) return;
+    // Sit the next frame out. The ticker's clock runs on while it is muted,
+    // so the animation keeps its pace.
+    _ticker.muted = true;
+    _nap?.cancel();
+    _nap = Timer(calmGap, () {
+      if (mounted) _ticker.muted = !TickerMode.valuesOf(context).enabled;
+    });
+  }
+
   @override
   void dispose() {
+    _nap?.cancel();
     _loop.stop();
     _life.dispose();
     _ticker.dispose();
@@ -132,7 +165,9 @@ class _LayoutHostState extends ConsumerState<LayoutHost>
       uiThemeProvider.select((t) => t.ink.computeLuminance() < .25),
     );
     ref.listen(unlockRevealProvider, (_, started) {
-      if (started != null) _bootAt = _clock.value + unlockIrisAt;
+      if (started != null) {
+        _bootAt = _clock.value + ref.read(unlockOpensAtProvider);
+      }
     });
     // Its own sounds, for the layouts that have them.
     ref.listen(vehicleProvider.select(cueStateOf), (prev, next) {
@@ -145,6 +180,7 @@ class _LayoutHostState extends ConsumerState<LayoutHost>
     ref.listen(layoutCuesOnProvider, (_, _) => _sound());
     ref.listen(layoutRideSoundProvider, (_, _) => _sound());
     ref.listen(layoutCueVolumeProvider, (_, _) => _sound());
+    _frame = frame;
     _track(frame);
     return RepaintBoundary(
       child: ValueListenableBuilder<double>(

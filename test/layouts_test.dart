@@ -75,6 +75,35 @@ void main() {
     });
   });
 
+  test('half the frames only at a standstill with nothing going on', () {
+    bool calm(RideFrame f, {double modeAt = -99, double bootAt = 0}) =>
+        drawsCalmly(f, 10, modeAt: modeAt, bootAt: bootAt);
+    expect(calm(const RideFrame()), isTrue);
+    expect(calm(const RideFrame(speed: 1, parked: false)), isFalse);
+    expect(calm(const RideFrame(turnLeft: true)), isFalse);
+    expect(calm(const RideFrame(turnRight: true)), isFalse);
+    expect(calm(const RideFrame(), modeAt: 9), isFalse);
+    expect(calm(const RideFrame(), bootAt: 8), isFalse);
+    // The unlock animation starts a layout up a moment from now.
+    expect(calm(const RideFrame(), bootAt: 11), isFalse);
+  });
+
+  test('kept text stays bounded while the numbers keep changing', () {
+    for (var i = 0; i < 900; i++) {
+      final rec = ui.PictureRecorder();
+      drawText(
+        ui.Canvas(rec),
+        '$i',
+        0,
+        0,
+        size: 40,
+        color: const ui.Color(0xFFFFFFFF),
+      );
+      rec.endRecording().dispose();
+    }
+    expect(keptTexts, lessThanOrEqualTo(160));
+  });
+
   group('every full layout', () {
     void paintOnce(LayoutArt art, RideFrame f, LayoutTimes times, bool night) {
       final recorder = ui.PictureRecorder();
@@ -320,7 +349,11 @@ void main() {
         return x > y ? x / y : y / x;
       }
 
-      for (final layout in DashLayout.values.where((l) => l.cues)) {
+      final dressed = DashLayout.values.where(
+        (l) => layoutSkin(l, RideMode.eco, true) != null,
+      );
+      expect(dressed, hasLength(11));
+      for (final layout in dressed) {
         for (final mode in RideMode.values) {
           for (final night in [true, false]) {
             final skin = layoutSkin(layout, mode, night)!;
@@ -363,20 +396,6 @@ void main() {
       expect(PrefsService.getString(PrefsKeys.dashLayout, ''), 'standard');
     },
   );
-
-  test('the unlock animation paints through every stage, by day and night', () {
-    for (final night in [true, false]) {
-      for (var u = 0.0; u <= 3.4; u += .1) {
-        final recorder = ui.PictureRecorder();
-        UnlockRevealPainter(
-          u: u,
-          accent: unlockAccent(DashLayout.ember),
-          night: night,
-        ).paint(ui.Canvas(recorder), layoutSize);
-        recorder.endRecording().dispose();
-      }
-    }
-  });
 
   Future<ProviderContainer> unlockApp(
     WidgetTester tester,

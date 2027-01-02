@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/analytics_logger.dart';
 import '../services/prefs_service.dart';
 import '../state/sound_settings.dart';
 
@@ -9,27 +10,41 @@ import '../state/sound_settings.dart';
 /// only replaces the gauges in the middle.
 enum DashLayout {
   standard('Standard', 'The dial, power bar and mode ladder', null),
-  ember('Ember', 'A capsule of light over a sunset road', SoundPreset.vintage),
+  ember(
+    'Ember',
+    'A capsule of light over a sunset road',
+    SoundPreset.vintage,
+    cues: true,
+  ),
   pulse(
     'Pulse',
     'Rings of glowing dots that ripple with your speed',
     SoundPreset.eclipse,
+    cues: true,
   ),
   blades(
     'RS Blades',
     'Glass blades leaning in toward a central dial',
     SoundPreset.bolt,
+    cues: true,
   ),
   ribbon(
     'Ribbon',
     'A ribbon of light that fills as you speed up',
     SoundPreset.eclipse,
+    cues: true,
   ),
-  warp('Warp', 'Stars that stretch into streaks as you ride', SoundPreset.bolt),
+  warp(
+    'Warp',
+    'Stars that stretch into streaks as you ride',
+    SoundPreset.bolt,
+    cues: true,
+  ),
   terrain(
     'Terrain',
     'Ridgelines that roll and rise with your ride',
     SoundPreset.vintage,
+    cues: true,
   ),
   dragon(
     'Dragon Gate',
@@ -140,6 +155,7 @@ class DashLayoutNotifier extends Notifier<DashLayout> {
   /// scooter's engine sound to the layout's preset.
   void select(DashLayout layout) {
     if (layout == state) return;
+    logSettingsChange('dashLayout', state.name, layout.name);
     state = layout;
     PrefsService.setString(PrefsKeys.dashLayout, layout.name);
     final sound = layout.sound;

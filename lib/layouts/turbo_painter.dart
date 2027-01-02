@@ -196,6 +196,43 @@ class TurboArt extends LayoutArt {
     _hud(c, f, m, times);
   }
 
+  /// The lock screen's stage, on the game's own 320 by 192 screen, moving at
+  /// [speed]. The car is drawn apart, by [racer].
+  void stage(Canvas c, bool n, double t, double dt, double speed) {
+    final m = (n ? _night : _day)[RideMode.normal]!;
+    final times = LayoutTimes(
+      now: t,
+      mode: RideMode.normal,
+      prevMode: RideMode.normal,
+      modeAt: -99,
+      bootAt: -99,
+    );
+    _go.dist += speed * dt / 3.6;
+    _sky(m, times, n, t);
+    _skyline(m, times, 0, t);
+    _road(m);
+    _px.flush(c);
+    _trackside(c, const RideFrame(), n);
+  }
+
+  /// The car from behind in a 143 by 82 box at the origin.
+  void racer(Canvas c, bool brake, double steer) {
+    for (var k = 0; k < 5; k++) {
+      final e = (k - 2).abs() * 4.0;
+      _px.rect(20 + e, 62.0 + k, 103 - e * 2, 1, 0x800A0410);
+    }
+    _px.flush(c);
+    final im = _pics['turbo_car_normal.png'];
+    if (im == null) return;
+    final i = (6 + steer * 8).round().clamp(0, 12);
+    c.drawImageRect(
+      im,
+      Rect.fromLTWH(i * 143.0, brake ? 82 : 0, 143, 82),
+      const Rect.fromLTWH(0, 0, 143, 82),
+      Paint()..filterQuality = FilterQuality.none,
+    );
+  }
+
   void _sky(Pal m, LayoutTimes times, bool n, double t) {
     final a = m.col('sky1'), b = m.col('sky2');
     for (var k = 0; k < 9; k++) {
@@ -660,3 +697,6 @@ Iterable<String> get turboPictures => {
     for (final (name, _) in set)
       if (name != 'tower' && name != 'sign') 'turbo_$name.png',
 };
+
+/// The Normal colours, for the lock screen.
+Pal turboPal(bool night) => (night ? _night : _day)[RideMode.normal]!;

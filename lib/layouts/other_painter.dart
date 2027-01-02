@@ -307,6 +307,14 @@ class OtherArt extends LayoutArt {
     return rec.endRecording().toImageSync(1280, 768);
   }();
 
+  /// The lock screen's forest.
+  void forest(Canvas c, bool night) => c.drawImageRect(
+    _forestImg(RideMode.normal, night),
+    const Rect.fromLTWH(0, 0, 1280, 768),
+    const Rect.fromLTWH(0, 0, 1280, 768),
+    Paint(),
+  );
+
   /// The storm world behind the tear: sky, cloud band, a sleeping town. A
   /// 1600-wide strip that scrolls.
   ui.Image _stormImg(RideMode mode, bool night) =>
@@ -856,3 +864,6 @@ extension on Motion {
   double pkFor(RideFrame f) =>
       f.parked && f.speed < .5 ? 1 : clampD(1 - v / 20, 0, 1);
 }
+
+/// The Normal colours, for the lock screen.
+Pal otherPal(bool night) => (night ? _night : _day)[RideMode.normal]!;

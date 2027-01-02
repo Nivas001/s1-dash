@@ -32,6 +32,18 @@ void main() {
     }
   });
 
+  test('every full layout has sounds of its own, no two alike', () {
+    expect(DashLayout.values.where((l) => l.full && !l.cues), isEmpty);
+    final seen = <String, String>{};
+    for (final f in Directory('assets/sounds').listSync().whereType<File>()) {
+      if (!f.path.endsWith('.wav')) continue;
+      final twin = seen[String.fromCharCodes(f.readAsBytesSync())];
+      expect(twin, isNull, reason: '${f.path} is the same as $twin');
+      seen[String.fromCharCodes(f.readAsBytesSync())] = f.path;
+    }
+    expect(seen, hasLength(17 * 7));
+  });
+
   test('leaving park plays the start-up sound; a mode change its own', () {
     const parked = (parked: true, mode: RideMode.eco);
     const eco = (parked: false, mode: RideMode.eco);
@@ -95,7 +107,7 @@ void main() {
       await loop.update(speed: 31, quiet: true, volume: 60);
       await loop.stop();
       expect(calls, ['ride', 'ride', 'rideStop']);
-      final none = RideLoop(DashLayout.ember);
+      final none = RideLoop(DashLayout.standard);
       await none.update(speed: 30, quiet: false, volume: 60);
       expect(calls, hasLength(3));
     });
@@ -128,7 +140,7 @@ void main() {
         expect(played, ['assets/sounds/dragon_hyper.wav']);
         await c
             .read(layoutCuesProvider)
-            .play(DashLayout.ember, LayoutCue.hyper);
+            .play(DashLayout.standard, LayoutCue.hyper);
         c.read(layoutCuesOnProvider.notifier).set(false);
         await c
             .read(layoutCuesProvider)

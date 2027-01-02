@@ -134,6 +134,7 @@ class TruckArt extends LayoutArt {
   final _text = TextKeep(truckFont);
   final _bg = <(RideMode, bool), ui.Image>{};
   final _wheel = <(RideMode, bool), ui.Image>{};
+  final _petals = <(double, int, int), ui.Image>{};
   final _conf = <(double, double, double, double, int)>[];
   double _swA = 0, _swV = 0, _swT = 0;
   String _slog = '';
@@ -155,7 +156,7 @@ class TruckArt extends LayoutArt {
   @override
   void dispose() {
     _text.dispose();
-    for (final i in [..._bg.values, ..._wheel.values]) {
+    for (final i in [..._bg.values, ..._wheel.values, ..._petals.values]) {
       i.dispose();
     }
   }
@@ -258,6 +259,17 @@ class TruckArt extends LayoutArt {
     }
     return rec.endRecording().toImageSync(1280, 768);
   }();
+
+  /// One petal of the open bloom, baked once for each colour: seventy-two of
+  /// them, eleven shapes each, were drawn from scratch on every frame.
+  ui.Image _petalImg(double r1, double w, Color col, Color dk, Color wh) =>
+      _petals[(r1, col.toARGB32(), dk.toARGB32())] ??= () {
+        final rec = ui.PictureRecorder(), c = Canvas(rec);
+        final width = (w * 2.4 + 8).ceil();
+        c.translate(width / 2, r1 + 4);
+        _petal(c, 0, r1, w, col, dk, wh);
+        return rec.endRecording().toImageSync(width, (r1 + 8).ceil());
+      }();
 
   /// A flower wheel (rings of petals), baked once.
   ui.Image _wheelImg(RideMode mode, bool night) =>
@@ -392,6 +404,32 @@ class TruckArt extends LayoutArt {
     );
   }
 
+  /// The flower wheel for the lock screen's doors, [r] across its radius.
+  void wheel(Canvas c, bool night, Offset at, double r, double turn) {
+    c.save();
+    c.translate(at.dx, at.dy);
+    c.rotate(turn);
+    c.drawImageRect(
+      _wheelImg(RideMode.normal, night),
+      const Rect.fromLTWH(0, 0, 352, 352),
+      Rect.fromCircle(center: Offset.zero, radius: r),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    c.restore();
+  }
+
+  /// One painted rose.
+  void rose(Canvas c, bool night, Offset at, double s, String colour) {
+    final p = _palOf(RideMode.normal, night);
+    _rose(c, at, s, p.col(colour), p);
+  }
+
+  /// One painted leaf.
+  void leaf(Canvas c, bool night, Offset at, double a, double s) {
+    final p = _palOf(RideMode.normal, night);
+    _leaf(c, at, a, s, p.col('gr'), p.col('dk'));
+  }
+
   void _vehicle(Canvas c, Pal p, double t, double sf, double dir, bool lorry) {
     final cx = lorry ? 296.0 : 846.0,
         sp = lorry ? 512.0 : 528.0,
@@ -491,13 +529,31 @@ class TruckArt extends LayoutArt {
       Color col,
       double w,
     ) {
+      // While one mode's colours blend into the next, drawn as shapes.
+      final baked = times.modeK < 1
+          ? null
+          : _petalImg(r1, w, col, p.col('dk'), p.col('wh'));
       for (var k = 0; k < n; k++) {
         final u = k / n, zz = z * (1 + amp * math.sin(u * 6.283 * 3 - t * sp));
         c.save();
         c.translate(_x, _y);
         c.rotate(a0 + (k + off) / n * 2 * math.pi);
         c.scale(zz);
-        _petal(c, 0, r1, w, col, p.col('dk'), p.col('wh'));
+        if (baked == null) {
+          _petal(c, 0, r1, w, col, p.col('dk'), p.col('wh'));
+        } else {
+          c.drawImageRect(
+            baked,
+            Offset.zero & Size(baked.width * 1.0, baked.height * 1.0),
+            Rect.fromLTWH(
+              -baked.width / 2,
+              -r1 - 4,
+              baked.width * 1.0,
+              baked.height * 1.0,
+            ),
+            Paint()..filterQuality = FilterQuality.low,
+          );
+        }
         c.restore();
       }
     }
@@ -744,3 +800,6 @@ class TruckArt extends LayoutArt {
     c.restore();
   }
 }
+
+/// The Normal colours, for the lock screen.
+Pal truckPal(bool night) => (night ? _night : _day)[RideMode.normal]!;

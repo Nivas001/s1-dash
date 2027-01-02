@@ -109,6 +109,13 @@ final List<Offset> _ramp = () {
   }
   return p;
 }();
+final Path _rampPath = () {
+  final p = Path()..moveTo(_ramp.first.dx, _ramp.first.dy);
+  for (final o in _ramp.skip(1)) {
+    p.lineTo(o.dx, o.dy);
+  }
+  return p;
+}();
 final List<double> _rampL = () {
   final l = [0.0];
   for (var i = 1; i < _ramp.length; i++) {
@@ -145,13 +152,14 @@ class PinballArt extends LayoutArt {
   final _text = TextKeep(roarFont);
   final _dmd = TextKeep(pixelFont);
   final _field = <(RideMode, bool), ui.Image>{};
+  final _frames = <(RideMode, bool), ui.Image>{};
   late final ui.Image _ballImg = _makeBall();
 
   @override
   void dispose() {
     _text.dispose();
     _dmd.dispose();
-    for (final i in _field.values) {
+    for (final i in [..._field.values, ..._frames.values]) {
       i.dispose();
     }
     _ballImg.dispose();
@@ -318,6 +326,59 @@ class PinballArt extends LayoutArt {
         return rec.endRecording().toImageSync(1280, 768);
       }();
 
+  static const _frameW = 540.0, _frameH = 300.0;
+
+  /// The chrome frame and dark dot panel, baked once: over 900 dots.
+  ui.Image _frameImg(RideMode mode, bool night) =>
+      _frames[(mode, night)] ??= () {
+        final p = _palOf(mode, night), rec = ui.PictureRecorder();
+        final c = Canvas(rec);
+        const d = _dm;
+        c.translate(30 - d.left, 30 - d.top);
+        // Chrome frame.
+        c.drawRRect(
+          rrect(d.left - 22 + 6, d.top - 22 + 12, d.width + 44, d.height + 44, 26),
+          fillOf(const Color(0x66000000)),
+        );
+        c.drawRRect(
+          rrect(d.left - 22, d.top - 22, d.width + 44, d.height + 44, 26),
+          Paint()
+            ..shader = ui.Gradient.linear(
+              Offset(0, d.top - 22),
+              Offset(0, d.bottom + 22),
+              [
+                const Color(0xFFFFFFFF),
+                const Color(0xFFAAB2BE),
+                const Color(0xFFF2F5F9),
+                const Color(0xFF79818E),
+                const Color(0xFFC8CED8),
+                const Color(0xFF5A606C),
+              ],
+              [0, .12, .45, .52, .9, 1],
+            ),
+        );
+        c.drawRRect(
+          rrect(d.left - 15, d.top - 15, d.width + 30, d.height + 30, 20),
+          fillOf(p.col('rail')),
+        );
+        // The dark DMD panel.
+        c.drawRRect(
+          rrect(d.left, d.top, d.width, d.height, 8),
+          fillOf(shade(p.col('off'), .5)),
+        );
+        // A faint dot grid so it reads as a matrix.
+        final dot = Paint()..color = withA(p.col('dot'), .08);
+        for (var yy = d.top + 8; yy < d.bottom - 4; yy += 11) {
+          for (var xx = d.left + 8; xx < d.right - 4; xx += 11) {
+            c.drawCircle(Offset(xx, yy), 2.4, dot);
+          }
+        }
+        return rec.endRecording().toImageSync(
+          _frameW.toInt(),
+          _frameH.toInt(),
+        );
+      }();
+
   void _step(RideFrame f, double now) {
     if (_lastT < 0 || now < _lastT) _lastT = now;
     var dt = math.min(.12, now - _lastT);
@@ -436,7 +497,7 @@ class PinballArt extends LayoutArt {
     _ballsDraw(c, f, p, sf);
     _sparksDraw(c, p, t);
     _rampDraw(c, f, p, sf, t);
-    _display(c, f, p, times);
+    _display(c, f, p, times, night);
     _cards(c, f, p);
 
     turnSignal(
@@ -559,6 +620,17 @@ class PinballArt extends LayoutArt {
     }
   }
 
+  /// The lock screen's table, cabinet and all.
+  void table(Canvas c, bool night) => c.drawImageRect(
+    _fieldImg(RideMode.normal, night),
+    const Rect.fromLTWH(0, 0, 1280, 768),
+    const Rect.fromLTWH(0, 0, 1280, 768),
+    Paint(),
+  );
+
+  /// A ball, [z] its radius.
+  void ball(Canvas c, Offset o, double z) => _drawBall(c, o, z);
+
   void _flippers(Canvas c, RideFrame f, Pal p, double t) {
     for (final s in [0, 1]) {
       final d = s == 1 ? -1.0 : 1.0;
@@ -604,8 +676,8 @@ class PinballArt extends LayoutArt {
     final count = _balls[f.mode]!;
     for (var bi = 0; bi < count; bi++) {
       final b = _ballList[bi];
-      c.save();
-      c.saveLayer(null, Paint()..blendMode = BlendMode.plus);
+      // Added straight onto the table: a layer per ball meant up to five
+      // more full screens to draw.
       for (var i = b.tr.length - 1; i > 0; i--) {
         final z = (34 + 20 * sf) * (1 - i / 16);
         glow(
@@ -613,11 +685,10 @@ class PinballArt extends LayoutArt {
           b.tr[i],
           z,
           p.col('ring'),
-          .4 * (1 - i / 14) * clampD(.3 + sf, 0, 1),
+          .22 * (1 - i / 14) * clampD(.3 + sf, 0, 1),
+          BlendMode.plus,
         );
       }
-      c.restore();
-      c.restore();
       _drawBall(c, Offset(b.x, b.y), 16);
     }
   }
@@ -653,11 +724,7 @@ class PinballArt extends LayoutArt {
   }
 
   void _rampDraw(Canvas c, RideFrame f, Pal p, double sf, double t) {
-    // The ramp track.
-    final path = Path()..moveTo(_ramp.first.dx, _ramp.first.dy);
-    for (final o in _ramp.skip(1)) {
-      path.lineTo(o.dx, o.dy);
-    }
+    final path = _rampPath;
     c.drawPath(
       path,
       lineOf(const Color(0xFF31353D), 32)..strokeCap = StrokeCap.round,
@@ -692,57 +759,25 @@ class PinballArt extends LayoutArt {
     }
   }
 
-  void _display(Canvas c, RideFrame f, Pal p, LayoutTimes times) {
+  void _display(
+    Canvas c,
+    RideFrame f,
+    Pal p,
+    LayoutTimes times,
+    bool night,
+  ) {
     final d = _dm;
-    // Chrome frame.
-    c.drawRRect(
-      rrect(d.left - 22 + 6, d.top - 22 + 12, d.width + 44, d.height + 44, 26),
-      fillOf(const Color(0x66000000)),
+    c.drawImageRect(
+      _frameImg(times.mode, night),
+      const Rect.fromLTWH(0, 0, _frameW, _frameH),
+      Rect.fromLTWH(d.left - 30, d.top - 30, _frameW, _frameH),
+      Paint(),
     );
-    c.drawRRect(
-      rrect(d.left - 22, d.top - 22, d.width + 44, d.height + 44, 26),
-      Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(0, d.top - 22),
-          Offset(0, d.bottom + 22),
-          [
-            const Color(0xFFFFFFFF),
-            const Color(0xFFAAB2BE),
-            const Color(0xFFF2F5F9),
-            const Color(0xFF79818E),
-            const Color(0xFFC8CED8),
-            const Color(0xFF5A606C),
-          ],
-          [0, .12, .45, .52, .9, 1],
-        ),
-    );
-    c.drawRRect(
-      rrect(d.left - 15, d.top - 15, d.width + 30, d.height + 30, 20),
-      fillOf(p.col('rail')),
-    );
-    // The dark DMD panel.
-    c.drawRRect(
-      rrect(d.left, d.top, d.width, d.height, 8),
-      fillOf(shade(p.col('off'), .5)),
-    );
-    // A faint dot grid so it reads as a matrix.
-    final dot = Paint()..color = withA(p.col('dot'), .08);
-    for (var yy = d.top + 8; yy < d.bottom - 4; yy += 11) {
-      for (var xx = d.left + 8; xx < d.right - 4; xx += 11) {
-        c.drawCircle(Offset(xx, yy), 2.4, dot);
-      }
-    }
-    // The number in the pixel font, amber, glowing.
+    // The number in the pixel font.
     final s = speedOrState(f);
     c.save();
     c.translate(d.center.dx, d.center.dy + 6);
     final big = s.length > 2 ? 108.0 : 150.0;
-    c.saveLayer(
-      null,
-      Paint()..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
-    );
-    _dmd.cap(c, s, 0, 0, size: big, color: p.col('dot'));
-    c.restore();
     _dmd.cap(c, s, 0, 0, size: big, color: p.col('dot'));
     c.restore();
     // Mode and unit on little plates.
@@ -799,3 +834,6 @@ class PinballArt extends LayoutArt {
     }
   }
 }
+
+/// The Normal colours, for the lock screen.
+Pal pinballPal(bool night) => (night ? _night : _day)[RideMode.normal]!;

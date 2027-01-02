@@ -108,7 +108,7 @@ class TerrainArt extends LayoutArt {
     );
     final ta = clampD(bk * 2 - .3, 0, 1);
     if (ta > 0) {
-      c.saveLayer(full, Paint()..color = withA(const Color(0xFF000000), ta));
+      fadeLayer(c, ta);
       c.drawRect(const Rect.fromLTWH(62, 150, 34, 6), Paint()..color = acc);
       drawText(
         c,

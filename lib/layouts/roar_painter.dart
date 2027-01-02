@@ -233,6 +233,54 @@ class RoarArt extends LayoutArt {
     );
   }
 
+  /// The lock screen's jungle.
+  void jungle(Canvas c, bool n, double t, double dt, double rush) {
+    _go.flow += (.05 + rush) * dt;
+    _go.swim += 2.2 * dt;
+    _undergrowth(c, (n ? _night : _day)[RideMode.normal]!, n, rush * .5, t);
+  }
+
+  /// Only its eyes, in the dark: [open] 0 to 1, [side] where they look.
+  void eyes(Canvas c, bool n, double open, double side, double t, double dt) {
+    final m = (n ? _night : _day)[RideMode.normal]!;
+    _look = lerpD(_look, side, math.min(1, dt * 4));
+    _eyes(
+      c,
+      const RideFrame(),
+      m,
+      true,
+      open * .5,
+      0,
+      open,
+      false,
+      t,
+      0,
+    );
+  }
+
+  /// The whole face around (0, 400), [mean] 0 to 1.
+  void face(Canvas c, bool n, double mean, double t) {
+    final m = (n ? _night : _day)[RideMode.normal]!;
+    final times = LayoutTimes(
+      now: t,
+      mode: RideMode.normal,
+      prevMode: RideMode.normal,
+      modeAt: -99,
+      bootAt: -99,
+    );
+    _coat(c, times, 'head', const Rect.fromLTWH(-440, 20, 880, 700), n);
+    _eyes(c, const RideFrame(), m, n, mean, 0, 1, true, t, 0);
+    _mouth(c, m, mean);
+    _coat(c, times, 'nose', const Rect.fromLTWH(-240, 180, 480, 270), n);
+    _whiskers(c, m, mean, mean);
+  }
+
+  /// Fetches the paintings ahead of the unlock.
+  void warm() {
+    _pics['roar_normal_head.webp'];
+    _pics['roar_normal_nose.webp'];
+  }
+
   void _undergrowth(Canvas c, Pal m, bool n, double sf, double t) {
     final bg = m.col('bg');
     c.drawRect(
@@ -603,3 +651,6 @@ Iterable<String> get roarPictures => [
   for (final m in RideMode.values)
     for (final part in const ['head', 'nose']) 'roar_${m.name}_$part.webp',
 ];
+
+/// The Normal colours, for the lock screen.
+Pal roarPal(bool night) => (night ? _night : _day)[RideMode.normal]!;

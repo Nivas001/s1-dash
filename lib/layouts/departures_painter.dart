@@ -333,6 +333,40 @@ class DeparturesArt extends LayoutArt {
     c.drawImage(_shine ??= _makeShine(), const Offset(0, _y0), Paint());
   }
 
+  /// The lock screen's wall, its train running by.
+  void wall(Canvas c, bool n, double t, double dt, double rush) {
+    _go.flow += (.12 + rush * .9) * dt;
+    _wall(
+      c,
+      (n ? _night : _day)[RideMode.normal]!,
+      LayoutTimes(
+        now: t,
+        mode: RideMode.normal,
+        prevMode: RideMode.normal,
+        modeAt: -99,
+        bootAt: -99,
+      ),
+      n,
+    );
+  }
+
+  /// One letter of the lock screen's board.
+  void letter(Canvas c, bool n, Rect r, String id, String ch, double t) {
+    final m = (n ? _night : _day)[RideMode.normal]!;
+    _flap(
+      c,
+      r,
+      id,
+      ch,
+      r.height * .82,
+      m.col('flap'),
+      m.col(ch == '*' ? 'acc' : 'ink'),
+      t,
+      spins: 3,
+      turn: .09,
+    );
+  }
+
   static int _mix(int a, int b, double k) {
     int ch(int s) {
       final p = (a >> s) & 255, q = (b >> s) & 255;
@@ -598,3 +632,6 @@ String boardFigures(RideFrame f, {bool blank = false}) {
   final s = speedOrState(f);
   return int.tryParse(s) == null ? ' $s ' : s.padLeft(3);
 }
+
+/// The Normal colours, for the lock screen.
+Pal boardPal(bool night) => (night ? _night : _day)[RideMode.normal]!;

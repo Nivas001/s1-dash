@@ -1033,11 +1033,518 @@ def duck_ride():
             around(o, at, quack(0.2, 1.1), 0.3)
     return o
 
+
+# ---- The first six layouts: Ember, Pulse, RS Blades, Ribbon, Warp, Terrain.
+def echo(play, at, samples, gain, delay, times=3, fall=0.45):
+    """[samples] and its echoes; [play] is add or around on one track."""
+    for k in range(times + 1):
+        play(at + k * delay, samples, gain * fall ** k)
+
+
+# Ember: a thumb piano by a crackling fire.
+def kalimba(freq, seconds=0.9):
+    return [(math.sin(TAU * freq * i / RATE) * math.exp(-3.6 * i / RATE)
+             + 0.3 * math.sin(TAU * freq * 2.01 * i / RATE) * math.exp(-7 * i / RATE)
+             + 0.28 * math.sin(TAU * freq * 5.43 * i / RATE) * math.exp(-30 * i / RATE))
+            * min(1, i / 25) for i in range(int(RATE * seconds))]
+
+
+def fire(seconds, pops, seed=200):
+    r, out, low = random.Random(seed), [0.0] * int(RATE * seconds), 0.0
+    for _ in range(int(seconds * pops)):
+        i0, g, d = r.randrange(len(out)), r.uniform(0.15, 1) ** 2, r.uniform(180, 700)
+        for i in range(260):
+            if i0 + i < len(out):
+                out[i0 + i] += g * r.uniform(-1, 1) * math.exp(-i * d / RATE)
+    return out
+
+
+def _ember(notes, step, seconds, pops=16, low=None):
+    o = track(seconds)
+    add(o, 0, fire(seconds, pops, 200 + len(notes)), 0.4)
+    for k, n in enumerate(notes):
+        add(o, 0.04 + k * step, kalimba(note(n)), 0.5)
+    if low:
+        add(o, 0.04, kalimba(note(low), 1.2), 0.5)
+    return o
+
+
+def ember_start():
+    o = _ember((62, 69, 74, 78, 81), 0.15, 1.9, 34, 57)
+    add(o, 0, whoosh(0.7, 300, 1500, 205), 0.9)
+    return o
+
+
+def ember_eco():
+    return _ember((69, 74), 0.2, 1.1)
+
+
+def ember_normal():
+    return _ember((69, 74, 78), 0.14, 1.15)
+
+
+def ember_sport():
+    return _ember((62, 69, 74, 78, 81), 0.075, 1.15, 26, 57)
+
+
+def ember_hyper():
+    o = _ember((62, 66, 69, 74, 78, 81, 86), 0.06, 1.6, 48, 50)
+    add(o, 0.1, whoosh(1.1, 300, 3600, 206), 1.3)
+    for k in range(6):
+        add(o, 0.55 + k * 0.09, kalimba(note(86 if k % 2 else 90), 0.4), 0.3)
+    return o
+
+
+def ember_reverse():
+    return _ember((74, 69, 66), 0.2, 1.1)
+
+
+def ember_ride():
+    """A rolling thumb-piano figure over the fire."""
+    o = loop(2.4)
+    for k, n in enumerate((62, 74, 69, 78, 66, 74, 69, 81, 59, 74, 67, 78, 62, 71, 69, 74)):
+        around(o, k * 0.15, kalimba(note(n), 0.7), 0.4 if k % 4 else 0.55)
+    around(o, 0, fire(2.4, 22, 210), 0.3)
+    for k in range(8):
+        r = random.Random(220 + k)
+        around(o, 0.15 + k * 0.3, [r.uniform(-1, 1) * math.exp(-i / 260) * min(1, i / 120) for i in range(1100)], 0.1)
+    return o
+
+
+# Pulse: a marimba whose notes ripple outward, and a sonar ping.
+def marimba(freq, seconds=0.5):
+    return [(math.sin(TAU * freq * i / RATE) * math.exp(-7 * i / RATE)
+             + 0.35 * math.sin(TAU * freq * 3.98 * i / RATE) * math.exp(-22 * i / RATE)
+             + 0.12 * math.sin(TAU * freq * 9.6 * i / RATE) * math.exp(-60 * i / RATE))
+            * min(1, i / 20) for i in range(int(RATE * seconds))]
+
+
+def ping(freq, seconds=0.9):
+    return [math.sin(TAU * freq * (1 - 0.012 * i / RATE) * i / RATE) * math.exp(-4.5 * i / RATE) * min(1, i / 60)
+            for i in range(int(RATE * seconds))]
+
+
+def _pulse(notes, step, seconds, pinged=None, delay=0.11):
+    o = track(seconds)
+    for k, n in enumerate(notes):
+        echo(lambda a, s, g: add(o, a, s, g), k * step, marimba(note(n)), 0.5, delay)
+    if pinged:
+        add(o, 0, ping(note(pinged)), 0.4)
+    return o
+
+
+def pulse_start():
+    return _pulse((64, 71, 76, 78, 83), 0.17, 2.0, 88, 0.13)
+
+
+def pulse_eco():
+    return _pulse((76, 71), 0.24, 1.2, 83)
+
+
+def pulse_normal():
+    return _pulse((71, 76, 78), 0.15, 1.2)
+
+
+def pulse_sport():
+    return _pulse((64, 71, 76, 71, 78, 83), 0.085, 1.25)
+
+
+def pulse_hyper():
+    o = _pulse((64, 68, 71, 76, 78, 83, 88, 90), 0.065, 1.7, 95, 0.09)
+    add(o, 0.52, drum(170, 60, 0.6), 0.7)
+    add(o, 0.52, ping(note(100), 1.0), 0.35)
+    return o
+
+
+def pulse_reverse():
+    return _pulse((78, 71, 78, 71), 0.19, 1.2)
+
+
+def pulse_ride():
+    """Two marimba patterns of different lengths that drift and meet."""
+    o = loop(2.16)
+    a, b = (64, 71, 76, 71), (78, 83, 80)
+    for k in range(12):
+        around(o, k * 0.18, marimba(note(a[k % 4])), 0.45)
+        around(o, k * 0.18 + 0.09, marimba(note(b[k % 3]), 0.35), 0.26)
+    for at in (0, 1.08):
+        echo(lambda x, s, g: around(o, x, s, g), at, ping(note(88 if at else 83), 0.5), 0.16, 0.18)
+    return o
+
+
+# RS Blades: struck steel, a blade drawn, and a tight machine beat.
+def steel(freq, seconds=0.7, ring=5.0):
+    parts = ((1, 1, 1), (1.47, .8, 1.3), (2.09, .65, 1.6), (2.56, .5, 2.1), (3.39, .4, 2.8), (5.1, .25, 4))
+    return [sum(a * math.sin(TAU * freq * m * i / RATE + m) * math.exp(-ring * d * i / RATE) for m, a, d in parts) / 2.4
+            * min(1, i / 12) for i in range(int(RATE * seconds))]
+
+
+def shing(seconds, seed=230):
+    """A blade leaving its sheath: bright noise and rising steel."""
+    r, out, prev, ph = random.Random(seed), [], 0.0, 0.0
+    for i in range(int(RATE * seconds)):
+        u = i / (RATE * seconds)
+        n = r.uniform(-1, 1)
+        ph += TAU * (2100 + 1900 * u * u) / RATE
+        out.append((0.45 * (n - prev) + 0.3 * math.sin(ph) + 0.2 * math.sin(ph * 1.51)) * math.sin(math.pi * u ** 0.6) ** 1.5)
+        prev = n
+    return out
+
+
+def drive(freq, seconds, push=3.0):
+    """A hard, driven bass note."""
+    return [math.tanh(push * v) * 0.6 * min(1, (len_ - i) / 300)
+            for len_ in (int(RATE * seconds),) for i, v in enumerate(synth(freq, seconds, 0.45, 5))]
+
+
+def blades_start():
+    o = track(1.6)
+    add(o, 0, shing(0.55), 0.8)
+    for at, f in ((0.5, 620), (0.62, 830)):
+        add(o, at, steel(f, 0.95, 3.2), 0.6)
+    add(o, 0.5, drum(170, 55, 0.5), 0.8)
+    return o
+
+
+def blades_eco():
+    o = track(0.9)
+    add(o, 0, shing(0.35, 231), 0.5)
+    add(o, 0.26, steel(620, 0.6), 0.5)
+    return o
+
+
+def blades_normal():
+    o = track(0.95)
+    for k, f in enumerate((620, 830)):
+        add(o, k * 0.15, steel(f, 0.6), 0.6)
+    add(o, 0.15, drum(160, 60, 0.3), 0.5)
+    return o
+
+
+def blades_sport():
+    o = track(1.1)
+    for k, n in enumerate((52, 52, 55, 59)):
+        add(o, k * 0.11, drive(note(n), 0.2), 0.6)
+        add(o, k * 0.11, drum(170, 60, 0.2), 0.5)
+    add(o, 0.4, shing(0.4, 232), 0.6)
+    add(o, 0.44, steel(930, 0.6), 0.5)
+    return o
+
+
+def blades_hyper():
+    o = track(1.7)
+    for k, n in enumerate((52, 55, 59, 62, 64, 71)):
+        add(o, k * 0.08, drive(note(n), 0.18), 0.55)
+    for k, at in enumerate((0.48, 0.6, 0.72)):
+        add(o, at, shing(0.4, 233 + k), 0.55)
+        add(o, at + 0.08, steel(830 * (1, 1.19, 1.5)[k], 0.8, 3.5), 0.5)
+    add(o, 0.72, drum(180, 50, 0.7), 0.9)
+    return o
+
+
+def blades_reverse():
+    o = track(1.0)
+    for k in range(2):
+        add(o, k * 0.4, steel(520, 0.3, 9), 0.6)
+        add(o, k * 0.4 + 0.12, steel(440, 0.3, 9), 0.5)
+    return o
+
+
+def blades_ride():
+    """A machine beat: driven bass, clipped hats, steel on the off-beat."""
+    o = loop(1.92)
+    for st, n in enumerate((52, 0, 52, 64, 0, 52, 55, 0, 52, 0, 52, 62, 0, 59, 55, 0)):
+        if n:
+            around(o, st * 0.12, drive(note(n), 0.13), 0.32)
+        r = random.Random(240 + st)
+        around(o, st * 0.12, [r.uniform(-1, 1) * math.exp(-i / (260 if st % 4 == 2 else 90)) for i in range(900)], 0.13)
+    for at in (0, 0.72, 0.96):
+        around(o, at, drum(160, 55, 0.25, 0.15), 0.6)
+    for at, f in ((0.48, 930), (1.44, 830), (1.68, 1240)):
+        around(o, at, steel(f, 0.4, 8), 0.22)
+    return o
+
+
+# Ribbon: a small string section that leans from note to note.
+def bow(f0, seconds, f1=None, seed=250, attack=0.12):
+    """A bowed string sliding from [f0] to [f1], with vibrato and rosin."""
+    r, out, ph, low, air = random.Random(seed), [], 0.0, 0.0, 0.0
+    f1 = f1 or f0
+    for i in range(int(RATE * seconds)):
+        t, u = i / RATE, i / (RATE * seconds)
+        slide = 1 / (1 + math.exp(-14 * (u - 0.4)))
+        f = f0 * (f1 / f0) ** slide * (1 + 0.006 * math.sin(TAU * 5.6 * t + seed) * min(1, t * 3))
+        ph = (ph + f / RATE) % 1
+        air += 0.5 * (r.uniform(-1, 1) - air)
+        low += 0.36 * ((2 * ph - 1) + 0.12 * air - low)
+        out.append(low * min(1, t / attack) * min(1, (1 - u) * seconds / 0.16))
+    return out
+
+
+def _bows(o, at, slides, seconds, gain=0.3, attack=0.12):
+    for k, (a, b) in enumerate(slides):
+        add(o, at, bow(note(a), seconds, note(b), 250 + k, attack), gain)
+
+
+def ribbon_start():
+    o = track(2.1)
+    _bows(o, 0, ((55, 57), (62, 64), (67, 72), (71, 79)), 1.9, 0.3, 0.3)
+    return o
+
+
+def ribbon_eco():
+    o = track(1.3)
+    _bows(o, 0, ((67, 67), (71, 74)), 1.2, 0.34, 0.2)
+    return o
+
+
+def ribbon_normal():
+    o = track(1.3)
+    _bows(o, 0, ((60, 60), (67, 69), (72, 76)), 1.2, 0.32, 0.14)
+    return o
+
+
+def ribbon_sport():
+    o = track(1.25)
+    for k, n in enumerate((64, 69, 72)):
+        _bows(o, k * 0.13, ((n, n), (n + 7, n + 7)), 0.14, 0.34, 0.015)
+    _bows(o, 0.39, ((69, 69), (76, 81)), 0.8, 0.34, 0.04)
+    return o
+
+
+def ribbon_hyper():
+    o = track(1.9)
+    for k, n in enumerate((57, 60, 64, 69, 72, 76, 81)):
+        _bows(o, k * 0.07, ((n, n),), 0.1, 0.4, 0.012)
+    _bows(o, 0.5, ((57, 57), (69, 72), (76, 81), (81, 88)), 1.35, 0.32, 0.05)
+    return o
+
+
+def ribbon_reverse():
+    o = track(1.2)
+    _bows(o, 0, ((74, 67),), 0.55, 0.4, 0.06)
+    _bows(o, 0.55, ((72, 65),), 0.6, 0.4, 0.06)
+    return o
+
+
+def ribbon_ride():
+    """Short bows running under a slow line that slides."""
+    o = loop(2.56)
+    for k, n in enumerate((57, 64, 60, 64, 57, 64, 62, 64, 53, 60, 57, 60, 55, 62, 59, 62)):
+        around(o, k * 0.16, bow(note(n + 12), 0.15, None, 260 + k, 0.012), 0.24)
+    for at, a, b in ((0, 76, 72), (0.64, 72, 74), (1.28, 69, 72), (1.92, 71, 76)):
+        around(o, at, bow(note(a), 0.72, note(b), 280 + a, 0.1), 0.2)
+    return o
+
+
+# Warp: a theremin, radio bleeps and the ship's engines winding up.
+def theremin(f0, f1, seconds, wobble=0.012):
+    out, ph = [], 0.0
+    for i in range(int(RATE * seconds)):
+        t, u = i / RATE, i / (RATE * seconds)
+        ease = u * u * (3 - 2 * u)
+        ph += TAU * f0 * (f1 / f0) ** ease * (1 + wobble * math.sin(TAU * 6.3 * t)) / RATE
+        out.append((math.sin(ph) + 0.28 * math.sin(2 * ph) + 0.1 * math.sin(3 * ph)) * min(1, u * 12) * min(1, (1 - u) * 6))
+    return out
+
+
+def bleep(freq, seconds=0.07):
+    n = int(RATE * seconds)
+    return [math.sin(TAU * freq * i / RATE + 1.6 * math.sin(TAU * freq * 1.5 * i / RATE)) * min(1, i / 40, (n - i) / 90) for i in range(n)]
+
+
+def zap(f0, f1, seconds=0.22):
+    out, ph = [], 0.0
+    for i in range(int(RATE * seconds)):
+        u = i / (RATE * seconds)
+        ph += TAU * f0 * (f1 / f0) ** (u ** 0.5) / RATE
+        out.append(math.sin(ph + 0.8 * math.sin(ph * 0.5)) * (1 - u) ** 1.4 * min(1, i / 30))
+    return out
+
+
+def _bleeps(o, at, freqs, step=0.075, gain=0.35):
+    for k, f in enumerate(freqs):
+        if f:
+            add(o, at + k * step, bleep(f), gain)
+
+
+def warp_start():
+    o = track(2.0)
+    _bleeps(o, 0, (1320, 990, 1320, 1760), 0.085)
+    add(o, 0.2, theremin(220, 880, 1.6), 0.5)
+    add(o, 0.2, whoosh(1.7, 250, 4200, 300), 1.1)
+    return o
+
+
+def warp_eco():
+    o = track(1.0)
+    add(o, 0, theremin(660, 440, 0.8), 0.5)
+    _bleeps(o, 0.62, (990, 880))
+    return o
+
+
+def warp_normal():
+    o = track(1.0)
+    _bleeps(o, 0, (880, 1175))
+    add(o, 0.16, theremin(440, 587, 0.75), 0.5)
+    return o
+
+
+def warp_sport():
+    o = track(1.05)
+    for k in range(3):
+        add(o, k * 0.13, zap(1900 + 300 * k, 320), 0.5)
+    add(o, 0.38, theremin(440, 988, 0.6), 0.5)
+    return o
+
+
+def warp_hyper():
+    o = track(1.9)
+    add(o, 0, theremin(196, 1568, 1.05, 0.02), 0.5)
+    add(o, 0, whoosh(1.1, 300, 7000, 301), 1.1)
+    add(o, 1.02, drum(190, 45, 0.8), 0.9)
+    for k in range(5):
+        add(o, 1.05 + k * 0.1, zap(2900 - 260 * k, 500, 0.3), 0.36)
+    return o
+
+
+def warp_reverse():
+    o = track(1.1)
+    for k in range(2):
+        add(o, k * 0.5, theremin(784, 392, 0.42), 0.5)
+    return o
+
+
+def warp_ride():
+    """An engine hum, a radio pattern, and the theremin wandering above."""
+    o = loop(2.4)
+    n = len(o)
+    for i in range(n):
+        # Whole numbers of cycles, so the hum closes on itself.
+        a, b = TAU * 528 * i / n, TAU * 795 * i / n
+        o[i] += (0.16 * math.sin(a) + 0.09 * math.sin(b)) * (0.7 + 0.3 * math.sin(TAU * 4 * i / n))
+    for st, f in enumerate((880, 0, 1175, 0, 0, 990, 0, 1320, 880, 0, 0, 1175, 0, 1480, 0, 990)):
+        if f:
+            around(o, st * 0.15, bleep(f), 0.17)
+    for at, f0, f1 in ((0, 440, 587), (0.8, 587, 494), (1.6, 494, 440)):
+        around(o, at, theremin(f0, f1, 0.86), 0.2)
+    rumble(o, 0.25, 0.5, 302, 2)
+    return o
+
+
+# Terrain: horns across a valley, a frame drum, wind and a far-off bell.
+def horn(freq, seconds, bright=1.0, seed=310):
+    """A brass horn: more edge while it is loud."""
+    out, ph, n = [], 0.0, int(RATE * seconds)
+    for i in range(n):
+        t = i / RATE
+        env = min(1, t / 0.07) * min(1, (n - i) / (RATE * 0.14)) * (0.8 + 0.2 * math.exp(-5 * t))
+        ph += TAU * freq * (1 - 0.02 * math.exp(-t * 30)) * (1 + 0.003 * math.sin(TAU * 4.8 * t)) / RATE
+        out.append(env * sum(math.sin(ph * k) * (0.62 * bright * env) ** (k - 1) for k in range(1, 8)) * 0.6)
+    return out
+
+
+def wind(seconds, seed=320):
+    return surf(seconds, 250, 1300, 0.5, seed)
+
+
+def _calls(notes, seconds, bright=1.0, air=0.6, far=True):
+    """[notes] as (when, note, how long), with the valley answering."""
+    o = track(seconds)
+    add(o, 0, wind(seconds, 320 + len(notes)), air)
+    for at, n, d in notes:
+        h = horn(note(n), d, bright)
+        add(o, at, h, 0.5)
+        if far:
+            add(o, at + 0.3, h, 0.13)
+    return o
+
+
+def terrain_start():
+    o = _calls(((0.1, 53, 0.5), (0.1, 60, 0.5), (0.55, 60, 0.35), (0.55, 65, 0.35), (0.88, 65, 0.9), (0.88, 72, 0.9)), 2.2)
+    add(o, 0.88, drum(130, 55, 0.8), 0.8)
+    return o
+
+
+def terrain_eco():
+    o = _calls(((0.05, 60, 0.75),), 1.3, 0.7, 0.9)
+    add(o, 0.4, chime(note(84), 0.8), 0.2)
+    return o
+
+
+def terrain_normal():
+    return _calls(((0, 60, 0.26), (0.24, 65, 0.7)), 1.3, 0.9)
+
+
+def terrain_sport():
+    o = _calls(((0, 65, 0.15), (0.16, 65, 0.15), (0.32, 72, 0.6), (0.32, 65, 0.6)), 1.25, 1.2, 0.3)
+    for at in (0, 0.16, 0.32):
+        add(o, at, drum(150, 60, 0.35), 0.6)
+    return o
+
+
+def terrain_hyper():
+    o = _calls(((0.36, 53, 1.3), (0.36, 60, 1.3), (0.5, 65, 1.2), (0.64, 69, 1.05), (0.78, 77, 0.9)), 2.1, 1.35, 0.5)
+    for k in range(5):
+        add(o, k * 0.09, drum(140 + 8 * k, 55, 0.5, 0.25, 330 + k), 0.4 + 0.12 * k)
+    return o
+
+
+def terrain_reverse():
+    return _calls(((0, 65, 0.25), (0.42, 60, 0.4)), 1.15, 0.8, 0.3)
+
+
+def terrain_ride():
+    """Walking pace on a frame drum, with a horn line and the wind."""
+    o = loop(2.88)
+    for k, g in enumerate((1, .4, .6, .4, .9, .4, .6, .7)):
+        around(o, k * 0.36, drum(230 if k % 2 else 140, 110 if k % 2 else 62, 0.3, 0.2, 340 + k), 0.5 * g)
+    for at, n, d in ((0, 65, .62), (0.72, 69, .3), (1.08, 67, .3), (1.44, 72, .62), (2.16, 67, .3), (2.52, 64, .3)):
+        around(o, at, horn(note(n), d, 0.8), 0.24)
+    for at, n in ((0.54, 84), (1.98, 81)):
+        around(o, at, chime(note(n), 0.7), 0.09)
+    rumble(o, 0.22, 1.3, 341, 2)
+    return o
+
+
+def loudness(samples):
+    """How loud a small speaker makes it: the strongest 0.3 s above 200 Hz."""
+    k, y, prev, sq = math.exp(-TAU * 200 / RATE), 0.0, 0.0, []
+    for x in samples:
+        y = k * (y + x - prev)
+        prev = x
+        sq.append(y * y)
+    n = min(len(sq), int(0.3 * RATE))
+    run = best = sum(sq[:n])
+    for i in range(n, len(sq)):
+        run += sq[i] - sq[i - n]
+        best = max(best, run)
+    return math.sqrt(best / n)
+
+
+# What the first nine sound sets measure on average, for the rest to match.
+CUE_LOUD, RIDE_LOUD = 0.217, 0.157
+
+
+def level(samples, loops, least=0.0):
+    """The peak that brings [samples] to the same loudness as the others."""
+    top = max(abs(s) for s in samples) or 1
+    full = loudness([math.tanh(1.25 * s / top) / math.tanh(1.25) for s in samples])
+    return max(least, min(0.9, (RIDE_LOUD if loops else CUE_LOUD) / full))
+
+
+OWN_LEVEL = ("turbo_", "pinball_", "ember_", "pulse_", "blades_", "ribbon_", "warp_", "terrain_")
+AS_MADE = ("dragon_", "mixtape_", "roar_", "departures_", "wave_", "hole_", "truck_", "other_", "duck_")
+
 if __name__ == "__main__":
+    # make_cues.py [folder] [only these, by the start of their name ...]
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "assets" / "sounds"
+    only = tuple(sys.argv[2:]) or AS_MADE + OWN_LEVEL
     out.mkdir(parents=True, exist_ok=True)
     for name, make in sorted(globals().items()):
-        if name.startswith(("dragon_", "mixtape_", "roar_", "departures_", "turbo_", "wave_", "hole_", "truck_", "pinball_", "other_", "duck_")):
-            # Square waves carry far more than their peak suggests.
-            save(out / f"{name}.wav", make(), 0.4 if name.startswith(("turbo_", "pinball_")) else 0.72, name.endswith("_ride"))
+        if name.startswith(only) and name.startswith(AS_MADE + OWN_LEVEL):
+            loops, made = name.endswith("_ride"), make()
+            # Turbo and Multiball never go below the level they first had.
+            least = 0.4 if name.startswith(("turbo_", "pinball_")) else 0.0
+            save(out / f"{name}.wav", made, level(made, loops, least) if name.startswith(OWN_LEVEL) else 0.72, loops)
             print(name)

@@ -142,7 +142,9 @@ class DisplaySection extends ConsumerWidget {
             key: const ValueKey('layout-cue-volume'),
             label: 'Layout sound volume',
             value: ref.watch(layoutCueVolumeProvider).toDouble(),
-            display: '${ref.watch(layoutCueVolumeProvider)}%',
+            display: ref.watch(layoutCueVolumeProvider) == 0
+                ? 'Muted'
+                : '${ref.watch(layoutCueVolumeProvider)}%',
             onChanged: (x) =>
                 ref.read(layoutCueVolumeProvider.notifier).set(x.round()),
             // Hear the level just set.
@@ -150,6 +152,15 @@ class DisplaySection extends ConsumerWidget {
                 .read(layoutCuesProvider)
                 .play(ref.read(dashLayoutProvider), LayoutCue.start),
           ),
+          if (ref.watch(layoutCueVolumeProvider) == 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Layout sounds are muted. Turn the volume up to hear them.',
+                key: const ValueKey('layout-cues-muted'),
+                style: DashText.caption(16, color: DashColors.warning),
+              ),
+            ),
         ],
         ToggleRow(
           key: const ValueKey('unlock-animation'),

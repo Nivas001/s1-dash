@@ -211,6 +211,52 @@ class WaveArt extends LayoutArt {
     );
   }
 
+  /// The lock screen's print: rays and clouds from a sun at [sun].
+  void print(Canvas c, bool n, double t, double dt, Offset sun, double rush) {
+    final m = (n ? _night : _day)[RideMode.normal]!;
+    _go.flow += (.05 + rush * .4) * dt;
+    c.drawRect(
+      Offset.zero & layoutSize,
+      Paint()..shader = linearV(0, 560, [m.col('s1'), m.col('s2')]),
+    );
+    c.save();
+    c.translate(sun.dx - 640, sun.dy - 330);
+    _rays(c, m, rush, t);
+    c.restore();
+    _clouds(c, m, .2);
+  }
+
+  /// Its sea, three rows deep from [y] down.
+  void sea(Canvas c, bool n, double t, double y, double swell) {
+    final m = (n ? _night : _day)[RideMode.normal]!;
+    final cut = withA(m.col('foam'), .35);
+    for (final (i, (dy, amp, len, sp, key, foam)) in const [
+      (0.0, 16.0, 420.0, .05, 'w1', 13.0),
+      (62.0, 20.0, 520.0, -.035, 'w2', 16.0),
+      (136.0, 22.0, 460.0, .045, 'w3', 19.0),
+    ].indexed) {
+      _roll(
+        c,
+        m,
+        y + dy,
+        amp * (1 + swell),
+        len,
+        t * sp + i * .37,
+        key,
+        cut,
+        foam,
+        t,
+      );
+    }
+  }
+
+  /// Foam along a line, for the wave that opens the lock.
+  void crest(Canvas c, bool n, List<Offset> line, double size, double t) {
+    final m = (n ? _night : _day)[RideMode.normal]!;
+    _foam(line, size, _i(m.col('foam')), _i(m.col('w1')), t, (s) => 1);
+    _discs.flush(c);
+  }
+
   void _rays(Canvas c, Pal m, double sf, double t) {
     final p = Path();
     const o = Offset(640, 330), step = math.pi / 12;
@@ -228,7 +274,7 @@ class WaveArt extends LayoutArt {
     c.drawPath(p, fillOf(withA(m.col('ray'), .16 + .12 * sf)));
   }
 
-  void _clouds(Canvas c, Pal m) {
+  void _clouds(Canvas c, Pal m, [double strong = .6]) {
     final a = Path(), b = Path();
     for (var k = 0; k < 7; k++) {
       final x = wrapD(k * 271 - _go.flow * 38 * (1 + k % 3 * .4), 1780) - 250,
@@ -240,7 +286,7 @@ class WaveArt extends LayoutArt {
         ..moveTo(x + 40, y + 15)
         ..lineTo(x + 230, y + 15);
     }
-    final col = withA(m.col('sun'), .6);
+    final col = withA(m.col('sun'), strong);
     c.drawPath(a, lineOf(col, 9));
     c.drawPath(b, lineOf(col, 6));
   }
@@ -539,3 +585,6 @@ class WaveArt extends LayoutArt {
     }
   }
 }
+
+/// The Normal colours, for the lock screen.
+Pal wavePal(bool night) => (night ? _night : _day)[RideMode.normal]!;
