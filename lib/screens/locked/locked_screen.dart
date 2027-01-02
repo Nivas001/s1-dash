@@ -4,6 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../constants.dart';
+import '../../layouts/dash_layout.dart';
+import '../../layouts/lock/lock_backdrop.dart';
+import '../../layouts/lock/lock_scene.dart';
+import '../../layouts/lock/lock_scenes.dart';
 import '../../models/vehicle_data.dart';
 import '../../providers/mock_provider.dart';
 import '../../services/analytics_logger.dart';
@@ -12,6 +16,7 @@ import '../../state/format_settings.dart';
 import '../../state/passcode_state.dart';
 import '../../state/range_readout.dart';
 import '../../state/settings_state.dart';
+import '../../state/theme_state.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
 import '../../theme/tokens.dart';
@@ -48,6 +53,7 @@ class LockedScreen extends ConsumerStatefulWidget {
 class _LockedScreenState extends ConsumerState<LockedScreen> {
   bool _emergency = false;
   Timer? _countdown;
+  final _backdrop = GlobalKey<LockBackdropState>();
 
   @override
   void dispose() {
@@ -90,32 +96,44 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
     final dateOrder = ref.watch(dateOrderProvider);
     _syncCountdown(pass.lockedOut);
 
+    // The layout dresses the lock screen. What is on it, and what it does,
+    // is the same in all of them.
+    final scene = ref.watch(lockSceneProvider(ref.watch(dashLayoutProvider)));
+    final night = ref.watch(uiThemeProvider.select((t) => t.ink.computeLuminance() < .25));
+    final look = scene.look(night), base = look.base;
+
     final dotColor = switch (pass.lastResult) {
-      PasscodeResult.success => DashColors.eco,
-      PasscodeResult.failure => DashColors.critical,
-      _ => DashColors.parked,
+      PasscodeResult.success => base.eco,
+      PasscodeResult.failure => base.critical,
+      _ => look.accent,
     };
 
-    return Stack(
+    return LockShotArea(
+      child: Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _backdrop.currentState?.wake(),
+      child: Stack(
       children: [
+        Positioned.fill(child: LockBackdrop(key: _backdrop)),
         Positioned(
           left: 96,
-          top: 130,
+          top: 98,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 640,
+                width: 590,
+                height: 138,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(time, style: DashText.speed.copyWith(fontSize: 150, letterSpacing: -4)),
+                  child: Text(time, style: look.text(look.clock, look.ink, track: look.spacing)),
                 ),
               ),
               const SizedBox(height: 10),
               // No date while the clock is unknown (the time reads --:--).
               Text(widget.now == null && !TrustedClock.trusted ? '' : formatDate(widget.now ?? TrustedClock.wall(), order: dateOrder),
-                  style: DashText.caption(26)),
+                  style: DashText.value(26, color: look.ink)),
             ],
           ),
         ),
@@ -126,19 +144,19 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(soc == null ? '—' : '$soc', key: const ValueKey('lock-soc'), style: DashText.value(44)),
-              Text('%', style: DashText.caption(22)),
+              Text(soc == null ? '—' : '$soc', key: const ValueKey('lock-soc'), style: DashText.value(44, color: look.low)),
+              Text('%', style: DashText.value(22, color: look.low)),
               const SizedBox(width: 24),
               Text(
                 rangeKm == null ? '—' : '${toDisplayDistance(rangeKm, useMiles)}',
                 key: const ValueKey('lock-range'),
-                style: DashText.value(44, color: limp ? DashColors.critical : range.approx ? DashColors.ash : DashColors.bone),
+                style: DashText.value(44, color: limp ? base.critical : range.approx ? look.low.withValues(alpha: .7) : look.low),
               ),
               const SizedBox(width: 6),
               Text(
                 '${distanceUnit(useMiles)} ${limp ? 'limp' : 'range'}',
                 key: const ValueKey('lock-range-caption'),
-                style: DashText.caption(22, color: limp ? DashColors.critical : DashColors.ash),
+                style: DashText.value(22, color: limp ? base.critical : look.low),
               ),
             ],
           ),
@@ -153,14 +171,14 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
                 Icon(
                   Icons.bolt_rounded,
                   size: 22,
-                  color: charge.$2 == ChargingState.notCharging ? DashColors.warning : DashColors.charging,
+                  color: charge.$2 == ChargingState.notCharging ? base.warning : base.charging,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   charge.$1,
                   style: DashText.caption(
                     20,
-                    color: charge.$2 == ChargingState.notCharging ? DashColors.warning : DashColors.charging,
+                    color: charge.$2 == ChargingState.notCharging ? base.warning : base.charging,
                   ),
                 ),
               ],
@@ -179,14 +197,15 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
                   height: 56,
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   decoration: BoxDecoration(
-                    border: Border.all(color: DashColors.critical.withValues(alpha: 0.8), width: 1.5),
+                    color: look.plate,
+                    border: Border.all(color: base.critical.withValues(alpha: 0.8), width: 1.5),
                     borderRadius: BorderRadius.circular(DashRadius.button),
                   ),
                   alignment: Alignment.center,
-                  child: Text('Emergency', style: DashText.value(20, color: DashColors.critical)),
+                  child: Text('Emergency', style: DashText.value(20, color: base.critical)),
                 ),
               ),
-              const _StockWayOut(),
+              _StockWayOut(look),
             ],
           ),
         ),
@@ -201,17 +220,19 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       'Too many attempts. Try again in ${formatLockoutCountdown(pass.lockoutRemaining(DateTime.now()))}.',
-                      style: DashText.value(22, color: DashColors.critical),
+                      style: DashText.value(22, color: base.critical),
                     ),
                   )
                 : PinDots(
                     filled: pass.enteredDigits.length,
                     shakeTrigger: pass.failures,
                     color: dotColor,
+                    shape: scene.dot,
+                    rim: look.dots.withValues(alpha: .6),
                   ),
           ),
         ),
-        const Positioned(left: 960 - 200, width: 400, top: 52, height: 28, child: _NotConnectedNote()),
+        Positioned(left: 960 - 200, width: 400, top: 52, height: 28, child: _NotConnectedNote(look)),
         Positioned(
           left: 960 - 200,
           width: 400,
@@ -221,6 +242,7 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
             failures: pass.failures,
             attemptsLeft: pass.attemptsRemaining,
             lockedOut: pass.lockedOut,
+            color: base.critical,
           ),
         ),
         Positioned(
@@ -230,6 +252,8 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
             enabled: !pass.lockedOut && pass.lastResult != PasscodeResult.success,
             onDigit: notifier.enterDigit,
             onDelete: notifier.deleteDigit,
+            scene: scene,
+            night: night,
           ),
         ),
         Positioned(
@@ -241,7 +265,7 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
             active: false,
             activeColor: DashColors.warning,
             onTap: ref.read(brightnessProvider.notifier).cyclePreset,
-            child: SunIcon(color: DashColors.ash, size: 28),
+            child: SunIcon(color: look.low, size: 28),
           ),
         ),
         Positioned(
@@ -250,7 +274,7 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
           child: Text(
             'v$appVersion',
             key: const ValueKey('lock-version'),
-            style: DashText.caption(12, color: DashColors.ash.withValues(alpha: 0.3)),
+            style: DashText.caption(12, color: look.low.withValues(alpha: 0.5)),
           ),
         ),
         if (_emergency)
@@ -258,6 +282,8 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
             child: EmergencySheet(onClose: () => setState(() => _emergency = false)),
           ),
       ],
+      ),
+      ),
     );
   }
 }
@@ -265,7 +291,8 @@ class _LockedScreenState extends ConsumerState<LockedScreen> {
 /// "Wrong passcode" under the dots for a moment after each failure, with
 /// the remaining attempts once they run low.
 class _WrongPinHint extends StatefulWidget {
-  const _WrongPinHint({required this.failures, required this.attemptsLeft, required this.lockedOut});
+  const _WrongPinHint({required this.failures, required this.attemptsLeft, required this.lockedOut, required this.color});
+  final Color color;
   final int failures;
   final int attemptsLeft;
   final bool lockedOut;
@@ -309,7 +336,7 @@ class _WrongPinHintState extends State<_WrongPinHint> {
       child: Text(
         text,
         key: const ValueKey('wrong-pin-hint'),
-        style: DashText.caption(15, color: DashColors.critical),
+        style: DashText.value(16, color: widget.color),
         textAlign: TextAlign.center,
       ),
     );
@@ -324,7 +351,8 @@ class _WrongPinHintState extends State<_WrongPinHint> {
 /// nothing more than Emergency; and it is not inside the Emergency sheet,
 /// which is the finder's.
 class _StockWayOut extends ConsumerWidget {
-  const _StockWayOut();
+  const _StockWayOut(this.look);
+  final LockLook look;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -350,11 +378,12 @@ class _StockWayOut extends ConsumerWidget {
                   height: 56,
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   decoration: BoxDecoration(
-                    border: Border.all(color: DashColors.slate, width: 1.5),
+                    color: look.plate,
+                    border: Border.all(color: look.base.ash, width: 1.5),
                     borderRadius: BorderRadius.circular(DashRadius.button),
                   ),
                   alignment: Alignment.center,
-                  child: Text('Stock Dashboard', style: DashText.value(20)),
+                  child: Text('Stock Dashboard', style: DashText.value(20, color: look.base.bone)),
                 ),
               ),
             ],
@@ -369,7 +398,8 @@ class _StockWayOut extends ConsumerWidget {
 /// cannot be checked then, and the screen should say so before six digits
 /// are typed into it.
 class _NotConnectedNote extends ConsumerWidget {
-  const _NotConnectedNote();
+  const _NotConnectedNote(this.look);
+  final LockLook look;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -380,7 +410,7 @@ class _NotConnectedNote extends ConsumerWidget {
         child: Text(
           "Can't reach the scooter. Still trying…",
           key: const ValueKey('lock-not-connected'),
-          style: DashText.caption(18, color: DashColors.warning),
+          style: DashText.value(18, color: look.base.warning),
         ),
       ),
     );

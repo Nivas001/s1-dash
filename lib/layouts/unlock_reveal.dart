@@ -5,24 +5,26 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/prefs_service.dart';
+import '../services/analytics_logger.dart';
 import '../state/screen_state.dart';
 import '../state/theme_state.dart';
 import 'dash_layout.dart';
 import 'layout_kit.dart';
+import 'lock/lock_backdrop.dart';
+import 'lock/lock_scene.dart';
+import 'lock/lock_scenes.dart';
 
 /// The unlock animation, played once each time the passcode opens the
-/// dashboard: the padlock opens, a spark drops to the centre, a dotted ring
-/// of light draws itself from the top, stretches into a glowing capsule with
-/// a sunset inside, and opens like an iris onto the dashboard.
+/// dashboard. Every layout has its own: its lock screen comes apart in its
+/// own way and the dashboard is behind it (`lock/lock_scenes.dart`).
 ///
 /// It only draws: the passcode, its attempts and lockout stay with the lock
 /// screen, and the animation starts after the scooter has already unlocked.
 /// It sits under the alerts and safety screens, so they still show on top.
-const unlockRevealDuration = Duration(milliseconds: 3400);
+const unlockRevealDuration = Duration(milliseconds: 3000);
 
-/// When the iris starts to open, in seconds: layouts begin their start-up
-/// then, so it plays where the rider can see it.
-const unlockIrisAt = 2.3;
+/// When the capsule's iris starts to open, on the capsule's own clock.
+const _irisAt = 2.3;
 
 final unlockAnimationProvider = NotifierProvider<UnlockAnimationSetting, bool>(
   UnlockAnimationSetting.new,
@@ -51,8 +53,19 @@ class UnlockReveal extends Notifier<DateTime?> {
           prev == ScreenState.locked &&
           (next == ScreenState.parked ||
               next == ScreenState.ready ||
-              next == ScreenState.riding);
-      if (opened && ref.read(unlockAnimationProvider)) state = DateTime.now();
+              next == ScreenState.riding ||
+              // Unlocked on the charger: the charging screen is behind it.
+              next == ScreenState.charging);
+      if (opened && ref.read(unlockAnimationProvider)) {
+        // The lock screen is still up: this runs before the next frame.
+        final scene = ref.read(lockSceneProvider(ref.read(dashLayoutProvider)));
+        scene.shot?.dispose();
+        scene.shot = LockShot.take();
+        state = DateTime.now();
+      } else if (next == ScreenState.locked) {
+        // Locked again half way: the lock screen must not stay covered.
+        state = null;
+      }
     });
     return null;
   }
@@ -68,18 +81,11 @@ class UnlockReveal extends Notifier<DateTime?> {
   }
 }
 
-/// The accent the animation glows in, matching the chosen layout.
-Color unlockAccent(DashLayout layout) => switch (layout) {
-  DashLayout.ember => const Color(0xFFFF4A26),
-  DashLayout.pulse => const Color(0xFFFFA95C),
-  DashLayout.blades => const Color(0xFFFF2A1A),
-  DashLayout.ribbon => const Color(0xFFFFC46B),
-  DashLayout.warp => const Color(0xFF6FB6FF),
-  DashLayout.terrain => const Color(0xFFFF5A36),
-  DashLayout.dragon => const Color(0xFFFFC93C),
-  DashLayout.mixtape => const Color(0xFFFF5C93),
-  DashLayout.standard => const Color(0xFFFF6A2A),
-};
+/// When [scene]'s dashboard starts to show, in seconds: layouts begin their
+/// start-up then, so it plays where the rider can see it.
+final unlockOpensAtProvider = Provider.autoDispose<double>(
+  (ref) => ref.watch(lockSceneProvider(ref.watch(dashLayoutProvider))).opensAt,
+);
 
 class UnlockRevealOverlay extends ConsumerStatefulWidget {
   const UnlockRevealOverlay({super.key});
@@ -112,32 +118,69 @@ class _UnlockRevealOverlayState extends ConsumerState<UnlockRevealOverlay>
     super.dispose();
   }
 
+  double _last = 0;
+
   @override
   Widget build(BuildContext context) {
     ref.listen(unlockRevealProvider, (_, started) {
-      if (started != null) _c.forward(from: 0);
+      if (started == null) return _c.stop();
+      _last = 0;
+      _c.forward(from: 0);
     });
     if (ref.watch(unlockRevealProvider) == null) return const SizedBox.shrink();
-    final accent = unlockAccent(ref.watch(dashLayoutProvider));
+    final scene = ref.watch(lockSceneProvider(ref.watch(dashLayoutProvider)));
     final night = ref.watch(
       uiThemeProvider.select((t) => t.ink.computeLuminance() < .25),
     );
     return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => CustomPaint(
-          size: Size.infinite,
-          painter: UnlockRevealPainter(
-            u: _c.value * unlockRevealDuration.inMicroseconds / 1e6,
-            accent: accent,
-            night: night,
-          ),
-        ),
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _OpenPainter(this, scene, night),
       ),
     );
   }
+
+  /// Seconds in, moving the scene's own clock along.
+  double _step(LockScene scene) {
+    final u = _c.value * unlockRevealDuration.inMicroseconds / 1e6;
+    scene.advance(math.max(0, u - _last));
+    _last = u;
+    return u;
+  }
 }
 
+class _OpenPainter extends CustomPainter {
+  _OpenPainter(this.state, this.scene, this.night) : super(repaint: state._c);
+  final _UnlockRevealOverlayState state;
+  final LockScene scene;
+  final bool night;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = state._step(scene);
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.scale(
+      size.width / layoutSize.width,
+      size.height / layoutSize.height,
+    );
+    try {
+      scene.open(canvas, night, u);
+    } on Object catch (e) {
+      // A drawing must never stand between the rider and the dashboard.
+      logEvent('layout', 'unlock_failed', {'scene': '${scene.runtimeType}', 'error': '$e'});
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OpenPainter old) =>
+      old.scene != scene || old.night != night;
+}
+
+/// The capsule of light Ember opens with: a dotted ring draws itself from
+/// the top, stretches into a glowing capsule with a sunset inside, and opens
+/// like an iris.
 class UnlockRevealPainter extends CustomPainter {
   UnlockRevealPainter({
     required this.u,
@@ -150,7 +193,7 @@ class UnlockRevealPainter extends CustomPainter {
   final Color accent;
   final bool night;
 
-  static const _ctr = Offset(640, 372), _lock = Offset(960, 150);
+  static const _ctr = Offset(640, 372);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -223,51 +266,11 @@ class UnlockRevealPainter extends CustomPainter {
     c.restore();
   }
 
-  void _padlock(
-    Canvas c,
-    Offset p,
-    double s,
-    double open,
-    Color col,
-    Color bg,
-  ) {
-    c.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(p.dx - .36 * s, p.dy - .06 * s, .72 * s, .56 * s),
-        Radius.circular(.1 * s),
-      ),
-      Paint()..color = col,
-    );
-    final lift = open * .2 * s;
-    final shackle = Path()
-      ..moveTo(p.dx - .22 * s, p.dy - .06 * s - lift)
-      ..lineTo(p.dx - .22 * s, p.dy - .3 * s - lift)
-      ..arcTo(
-        Rect.fromCircle(
-          center: Offset(p.dx, p.dy - .3 * s - lift),
-          radius: .22 * s,
-        ),
-        math.pi,
-        math.pi,
-        false,
-      )
-      ..lineTo(p.dx + .22 * s, p.dy - (open > 0 ? .2 : .06) * s - lift);
-    c.drawPath(
-      shackle,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .11 * s
-        ..strokeCap = StrokeCap.round
-        ..color = col,
-    );
-    c.drawCircle(Offset(p.dx, p.dy + .18 * s), .07 * s, Paint()..color = bg);
-  }
-
   void _draw(Canvas c) {
     final bg = night ? const Color(0xFF050304) : const Color(0xFFF2EEE9);
     final full = Offset.zero & layoutSize;
-    if (u >= unlockIrisAt) {
-      final k = easeIO(clampD((u - unlockIrisAt) / 1.1, 0, 1));
+    if (u >= _irisAt) {
+      final k = easeIO(clampD((u - _irisAt) / 1.1, 0, 1));
       final w = lerpD(980, 2300, k), h = lerpD(330, 1500, k);
       final cover = Path()
         ..fillType = PathFillType.evenOdd
@@ -288,53 +291,6 @@ class UnlockRevealPainter extends CustomPainter {
           withA(accent, 0),
         ]),
     );
-    // The padlock opens, its ring full, then unwinds into the top.
-    if (u < .8) {
-      final open = easeBack(clampD(u / .3, 0, 1));
-      final prog = u < .35 ? 1.0 : 1 - easeIO((u - .35) / .4);
-      _ring(c, _lock, 100, 100, prog, 1, len: 12, gap: 8);
-      final fade = 1 - clampD((u - .35) / .3, 0, 1);
-      c.saveLayer(full, Paint()..color = withA(const Color(0xFF000000), fade));
-      _padlock(c, _lock + const Offset(0, 4), 44, open, accent, bg);
-      drawText(
-        c,
-        'Unlocked',
-        _lock.dx,
-        240,
-        size: 24,
-        color: accent,
-        align: TextAlign.center,
-        spacing: .5,
-      );
-      c.restore();
-    }
-    // A spark drops from the padlock to the top of the ring.
-    if (u >= .6 && u < 1.12) {
-      final q = easeIO(clampD((u - .6) / .45, 0, 1));
-      const p0 = Offset(960, 100),
-          p1 = Offset(820, 30),
-          p2 = Offset(640, 372 - 150.0);
-      Offset at(double t) =>
-          Offset.lerp(Offset.lerp(p0, p1, t)!, Offset.lerp(p1, p2, t)!, t)!;
-      final fade = u > 1.05 ? (1.12 - u) / .07 : 1.0;
-      for (var j = 7; j >= 0; j--) {
-        final pos = at(math.max(0, q - j * .035));
-        if (j == 0) {
-          c.drawCircle(
-            pos,
-            10,
-            Paint()
-              ..color = withA(accent, .6 * fade)
-              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-          );
-        }
-        c.drawCircle(
-          pos,
-          j == 0 ? 5 : 3.4 - j * .3,
-          Paint()..color = withA(accent, (1 - j / 8) * fade),
-        );
-      }
-    }
     // The ring draws itself from the top, then stretches into the capsule.
     if (u >= 1.0) {
       final p = easeOut(clampD((u - 1) / .75, 0, 1)),

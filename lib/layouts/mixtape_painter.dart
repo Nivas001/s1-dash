@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// Mixtape: a cassette. Its reels turn with the wheel, the sound bars and the
 /// stripes keep a beat that quickens with speed, and the tape left on the
@@ -215,9 +216,51 @@ class MixtapeArt extends LayoutArt {
 
     _number(c, f, m, settled: inn >= 1, moving: mt < .84 && out > .05);
     _meters(c, f, m, pulse, n);
-    turnArrow(c, const Offset(144, 580), -1, f.turnLeft, times.now, 46);
-    turnArrow(c, const Offset(1124, 580), 1, f.turnRight, times.now, 46);
+    turnSignal(
+      c,
+      SignalStyle.bars,
+      const Offset(144, 580),
+      -1,
+      f.turnLeft,
+      times.now,
+      46,
+    );
+    turnSignal(
+      c,
+      SignalStyle.bars,
+      const Offset(1124, 580),
+      1,
+      f.turnRight,
+      times.now,
+      46,
+    );
   }
+
+  /// The lock screen: the room behind the tape.
+  void room(Canvas c, bool n, double dt, double rush) {
+    final m = (n ? _night : _day)[RideMode.normal]!;
+    _flow += (.1 + rush * .5) * dt;
+    _reel += (.5 + rush * 3) * dt;
+    _beat += (.5 + rush * 1.5) * dt;
+    c.drawRect(Offset.zero & layoutSize, _fill(m.col('bg')));
+    _stripes(c, m, .12 + rush * .2);
+    _bars(c, m, .06 + rush * .2, 0);
+  }
+
+  /// The lock screen's tape at the origin, [words] on its label.
+  void tape(Canvas c, bool n, String words, double wound) {
+    _words = words;
+    _cassette(
+      c,
+      (n ? _night : _day)[RideMode.normal]!,
+      RideMode.normal,
+      RideFrame(battery: (wound * 100).round(), batteryKnown: true),
+      n,
+    );
+    _words = null;
+  }
+
+  String? _words;
 
   void _stripes(Canvas c, Pal m, double sf) {
     for (var i = 0; i < 3; i++) {
@@ -292,7 +335,7 @@ class MixtapeArt extends LayoutArt {
     c.drawRect(const Rect.fromLTWH(-300, -134, 600, 2), _fill(withA(lt, .35)));
     capText(
       c,
-      _titles[mode]!,
+      _words ?? _titles[mode]!,
       -300,
       -162,
       size: 34,
@@ -475,3 +518,6 @@ class MixtapeArt extends LayoutArt {
     counter(1036, '${f.tripKm.toStringAsFixed(1)} km', 'Trip');
   }
 }
+
+/// The Normal colours, for the lock screen.
+Pal mixtapePal(bool night) => (night ? _night : _day)[RideMode.normal]!;

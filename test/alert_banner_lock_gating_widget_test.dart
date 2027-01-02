@@ -149,7 +149,7 @@ void main() {
       await pumpApp(tester);
       v().setLocked(true);
       await settle(tester);
-      expect(find.descendant(of: find.byType(PinDots), matching: find.byType(AnimatedContainer)), findsNWidgets(6));
+      expect(find.descendant(of: find.byType(PinDots), matching: find.byType(CustomPaint)), findsNWidgets(6));
     });
   });
 

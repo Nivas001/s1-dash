@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/analytics_logger.dart';
 import '../services/prefs_service.dart';
 import '../state/sound_settings.dart';
 
@@ -9,27 +10,41 @@ import '../state/sound_settings.dart';
 /// only replaces the gauges in the middle.
 enum DashLayout {
   standard('Standard', 'The dial, power bar and mode ladder', null),
-  ember('Ember', 'A capsule of light over a sunset road', SoundPreset.vintage),
+  ember(
+    'Ember',
+    'A capsule of light over a sunset road',
+    SoundPreset.vintage,
+    cues: true,
+  ),
   pulse(
     'Pulse',
     'Rings of glowing dots that ripple with your speed',
     SoundPreset.eclipse,
+    cues: true,
   ),
   blades(
     'RS Blades',
     'Glass blades leaning in toward a central dial',
     SoundPreset.bolt,
+    cues: true,
   ),
   ribbon(
     'Ribbon',
     'A ribbon of light that fills as you speed up',
     SoundPreset.eclipse,
+    cues: true,
   ),
-  warp('Warp', 'Stars that stretch into streaks as you ride', SoundPreset.bolt),
+  warp(
+    'Warp',
+    'Stars that stretch into streaks as you ride',
+    SoundPreset.bolt,
+    cues: true,
+  ),
   terrain(
     'Terrain',
     'Ridgelines that roll and rise with your ride',
     SoundPreset.vintage,
+    cues: true,
   ),
   dragon(
     'Dragon Gate',
@@ -40,6 +55,60 @@ enum DashLayout {
   mixtape(
     'Mixtape',
     'A cassette whose reels and beat follow your speed',
+    SoundPreset.vintage,
+    cues: true,
+  ),
+  roar(
+    'Roar',
+    'A tiger holds your speed in its jaws and gets fiercer as you ride',
+    SoundPreset.bolt,
+    cues: true,
+  ),
+  departures(
+    'Departures',
+    'A railway flap board on a wall that paints the view going by',
+    SoundPreset.vintage,
+    cues: true,
+  ),
+  turbo(
+    'Turbo',
+    'A 16-bit racing game with a new stage for every mode',
+    SoundPreset.bolt,
+    cues: true,
+  ),
+  wave(
+    'Big Wave',
+    'A woodblock sea whose waves rise around the sun with your speed',
+    SoundPreset.eclipse,
+    cues: true,
+  ),
+  hole(
+    'Black Hole',
+    'Your speed in the dark heart of a black hole, hot gas racing round it',
+    SoundPreset.eclipse,
+    cues: true,
+  ),
+  truck(
+    'Horn OK',
+    'Indian truck art: petals spin and a little truck rolls past with your speed',
+    SoundPreset.bolt,
+    cues: true,
+  ),
+  pinball(
+    'Multiball',
+    'A pinball table whose balls race faster, and multiply, as you ride',
+    SoundPreset.bolt,
+    cues: true,
+  ),
+  other(
+    'Other Side',
+    'A lantern forest where the air tears open onto a storm world as you ride',
+    SoundPreset.eclipse,
+    cues: true,
+  ),
+  duck(
+    'Duck Dash',
+    'A jump-and-run game in felt: Pim the duck runs as fast as you ride',
     SoundPreset.vintage,
     cues: true,
   );
@@ -86,6 +155,7 @@ class DashLayoutNotifier extends Notifier<DashLayout> {
   /// scooter's engine sound to the layout's preset.
   void select(DashLayout layout) {
     if (layout == state) return;
+    logSettingsChange('dashLayout', state.name, layout.name);
     state = layout;
     PrefsService.setString(PrefsKeys.dashLayout, layout.name);
     final sound = layout.sound;

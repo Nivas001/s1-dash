@@ -12,9 +12,8 @@ import 'ride_frame.dart';
 /// The moments a layout has a sound for. The files are
 /// `assets/sounds/<layout>_<cue>.wav`, made by `tool/sounds/make_cues.py`.
 ///
-/// They are short and play once. Nothing follows the throttle here: the
-/// scooter already plays its motor sound through its own speaker, and a
-/// layout picks which of those suits it (see [DashLayout.sound]).
+/// They are short and play once. The sound that follows the speed is the
+/// layout's riding loop ([RideLoop]).
 enum LayoutCue {
   start,
   eco,
@@ -31,6 +30,37 @@ enum LayoutCue {
     RideMode.reverse => reverse,
   };
 }
+
+/// The layout's quiet loop for riding: `assets/sounds/<layout>_ride.wav`.
+String? rideAsset(DashLayout layout) =>
+    layout.cues ? 'assets/sounds/${layout.name}_ride.wav' : null;
+
+/// How the loop plays at a speed: [rate] is its pace and pitch together, so
+/// a faster scooter has a faster, higher loop.
+typedef RideTone = ({double rate, double level});
+
+/// Silence at a standstill, then from two thirds pace at walking speed to
+/// nearly double at the scooter's top speed. Quiet under the short sounds.
+RideTone rideToneFor(num speed) {
+  if (speed < 1) return (rate: .65, level: 0);
+  final s = (speed / 110).clamp(0.0, 1.0);
+  return (rate: .65 + 1.2 * s, level: .28 + .42 * s);
+}
+
+/// What the loop depends on besides the rider's settings.
+typedef RideLoopState = ({int speed, bool quiet});
+
+/// Quiet for a call, for the rider's own music, and once the scooter has
+/// stopped sending: a loop at an old speed would be a lie.
+RideLoopState rideLoopStateOf(VehicleData v) => (
+  speed: v.speed,
+  quiet:
+      v.callActive ||
+      v.callIncoming ||
+      v.mediaPlaying ||
+      v.hhmisStale ||
+      v.vehicleState == VehicleState.parked,
+);
 
 String? cueAsset(DashLayout layout, LayoutCue cue) =>
     layout.cues ? 'assets/sounds/${layout.name}_${cue.name}.wav' : null;
@@ -82,6 +112,22 @@ class LayoutCueVolume extends Notifier<int> {
   }
 }
 
+final layoutRideSoundProvider = NotifierProvider<LayoutRideSound, bool>(
+  LayoutRideSound.new,
+);
+
+/// Whether a layout's riding loop plays. On by default; the layout sounds
+/// switch turns off both.
+class LayoutRideSound extends Notifier<bool> {
+  @override
+  bool build() => PrefsService.getBool(PrefsKeys.layoutRideSound, true);
+
+  void set(bool on) {
+    state = on;
+    PrefsService.setBool(PrefsKeys.layoutRideSound, on);
+  }
+}
+
 final layoutCuesProvider = Provider<LayoutCues>(LayoutCues.new);
 
 class LayoutCues {
@@ -117,6 +163,57 @@ class LayoutCues {
       // Only the head unit has the player: silent on a desk and in tests.
     } on PlatformException catch (e) {
       logEvent('layout', 'cue_failed', {'asset': asset, 'error': e.code});
+    }
+  }
+}
+
+/// Keeps one layout's riding loop in step with the speed. The layout's host
+/// owns it: [update] on every change, [stop] when the layout goes away.
+class RideLoop {
+  RideLoop(this.layout);
+  final DashLayout layout;
+
+  bool _playing = false;
+  RideTone? _sent;
+  int _volume = 0;
+
+  Future<void> update({
+    required int speed,
+    required bool quiet,
+    required int volume,
+  }) async {
+    final asset = rideAsset(layout), tone = rideToneFor(speed);
+    if (asset == null || quiet || volume == 0 || tone.level == 0) {
+      return stop();
+    }
+    if (_playing && tone == _sent && volume == _volume) return;
+    _playing = true;
+    _sent = tone;
+    _volume = volume;
+    await _call('ride', {
+      'asset': asset,
+      'volume': volume / 100 * tone.level,
+      'rate': tone.rate,
+    });
+  }
+
+  Future<void> stop() async {
+    if (!_playing) return;
+    _playing = false;
+    _sent = null;
+    await _call('rideStop');
+  }
+
+  static Future<void> _call(String method, [Map<String, Object>? args]) async {
+    try {
+      await LayoutCues.channel.invokeMethod<void>(method, args);
+    } on MissingPluginException {
+      // Only the head unit has the player.
+    } on PlatformException catch (e) {
+      logEvent('layout', 'ride_sound_failed', {
+        'method': method,
+        'error': e.code,
+      });
     }
   }
 }

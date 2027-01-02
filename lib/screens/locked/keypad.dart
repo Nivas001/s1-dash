@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import '../../layouts/lock/lock_scene.dart';
 import '../../services/analytics_logger.dart';
 import '../../theme/colors.dart';
 import '../../theme/typography.dart';
@@ -18,7 +19,14 @@ class Keypad extends StatefulWidget {
     required this.onDigit,
     required this.onDelete,
     this.enabled = true,
+    this.scene,
+    this.night = true,
   });
+
+  /// The layout whose look the keys take, or null for the plain round keys.
+  /// Only the look: where a key is and how it takes a press never changes.
+  final LockScene? scene;
+  final bool night;
 
   final ValueChanged<int> onDigit;
   final VoidCallback onDelete;
@@ -129,6 +137,8 @@ class _KeypadState extends State<Keypad> {
         child: _Key(
           enabled: widget.enabled,
           flat: flat,
+          scene: flat ? null : widget.scene,
+          night: widget.night,
           onDown: (down) => down ? _down.add(id) : _down.remove(id),
           onTap: () {
             // A tap that the debounce drops has its own event.
@@ -145,6 +155,7 @@ class _KeypadState extends State<Keypad> {
     const columnGap = Keypad.columnGap;
     const rowGap = Keypad.rowGap;
     final enabled = widget.enabled;
+    final look = widget.scene?.look(widget.night);
     Widget row(List<Widget> keys) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -155,7 +166,10 @@ class _KeypadState extends State<Keypad> {
           ],
         );
 
-    Widget digit(int d) => _key(d, onTap: () => widget.onDigit(d), child: Text('$d', style: DashText.value(48)));
+    Widget digit(int d) => _key(d, onTap: () => widget.onDigit(d), child: Text(
+          '$d',
+          style: look == null ? DashText.value(48) : look.text(look.keySize, look.keyInk, face: look.keyFamily),
+        ));
 
     return AnimatedOpacity(
       opacity: enabled ? 1 : 0.3,
@@ -178,7 +192,7 @@ class _KeypadState extends State<Keypad> {
                 _delete,
                 onTap: widget.onDelete,
                 flat: true,
-                child: Icon(Icons.backspace_outlined, size: 36, color: DashColors.ash),
+                child: Icon(Icons.backspace_outlined, size: 36, color: look?.keyInk ?? DashColors.ash),
               ),
             ]),
           ],
@@ -189,7 +203,9 @@ class _KeypadState extends State<Keypad> {
 }
 
 class _Key extends StatefulWidget {
-  const _Key({required this.child, required this.onTap, required this.onDown, required this.enabled, this.flat = false});
+  const _Key({required this.child, required this.onTap, required this.onDown, required this.enabled, required this.night, this.scene, this.flat = false});
+  final LockScene? scene;
+  final bool night;
   final Widget child;
   final VoidCallback onTap;
   final ValueChanged<bool> onDown;
@@ -252,7 +268,12 @@ class _KeyState extends State<_Key> {
       child: AnimatedScale(
         scale: _down ? 0.94 : 1,
         duration: DashMotion.fast,
-        child: AnimatedContainer(
+        child: widget.scene != null
+            ? CustomPaint(
+                painter: _FacePainter(widget.scene!, _down, widget.night),
+                child: SizedBox.square(dimension: Keypad.keySize, child: Center(child: widget.child)),
+              )
+            : AnimatedContainer(
           duration: DashMotion.fast,
           width: Keypad.keySize,
           height: Keypad.keySize,
@@ -274,6 +295,41 @@ class _KeyState extends State<_Key> {
   }
 }
 
+class _FacePainter extends CustomPainter {
+  _FacePainter(this.scene, this.down, this.night);
+  final LockScene scene;
+  final bool down, night;
+
+  @override
+  void paint(Canvas canvas, Size size) => scene.key(canvas, size.width, down, night);
+
+  @override
+  bool shouldRepaint(_FacePainter old) => old.scene != scene || old.down != down || old.night != night;
+}
+
+class _DotPainter extends CustomPainter {
+  _DotPainter(this.shape, this.fill, this.rim);
+  final Path shape;
+  final Color? fill;
+  final Color rim;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (fill case final f?) canvas.drawPath(shape, Paint()..color = f);
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeJoin = StrokeJoin.round
+        ..color = rim,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DotPainter old) => old.shape != shape || old.fill != fill || old.rim != rim;
+}
+
 /// Six PIN slots. Shakes and flashes red on failure, flashes mint on success.
 class PinDots extends StatefulWidget {
   const PinDots({
@@ -281,9 +337,15 @@ class PinDots extends StatefulWidget {
     required this.filled,
     required this.shakeTrigger,
     required this.color,
+    this.shape,
+    this.rim,
   });
 
   final int filled;
+
+  /// The layout's own dot, in a 24 by 24 box, and the colour of its outline.
+  final Path? shape;
+  final Color? rim;
 
   /// Any change to this value replays the shake.
   final int shakeTrigger;
@@ -327,7 +389,17 @@ class _PinDotsState extends State<PinDots> with SingleTickerProviderStateMixin {
         children: [
           for (var i = 0; i < PinDots.count; i++) ...[
             if (i > 0) const SizedBox(width: 36),
-            AnimatedContainer(
+            if (widget.shape case final shape?)
+              CustomPaint(
+                size: const Size.square(24),
+                painter: _DotPainter(
+                  shape,
+                  i < widget.filled ? widget.color : null,
+                  i < widget.filled ? widget.color : widget.rim ?? DashColors.slate,
+                ),
+              )
+            else
+              AnimatedContainer(
               duration: DashMotion.fast,
               width: 24,
               height: 24,

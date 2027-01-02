@@ -19,6 +19,10 @@ abstract final class PrefsKeys {
   /// S1 Dash: the riding screen's layout (`DashLayout.name`).
   static const dashLayout = 'dashLayout';
 
+  /// Wrong PINs sent from the phone app, and when it may try again.
+  static const phoneRemoteWrong = 'phoneRemoteWrong';
+  static const phoneRemotePause = 'phoneRemotePause';
+
   /// S1 Dash: play the unlock animation when the passcode opens the dash.
   static const unlockAnimation = 'unlockAnimation';
 
@@ -28,6 +32,7 @@ abstract final class PrefsKeys {
   /// S1 Dash: the short sounds some layouts play for themselves, and how loud.
   static const layoutCues = 'layoutCues';
   static const layoutCueVolume = 'layoutCueVolume';
+  static const layoutRideSound = 'layoutRideSound';
   static const customAccent = 'customAccent';
   static const use24h = 'use24h';
   static const useMiles = 'useMiles';

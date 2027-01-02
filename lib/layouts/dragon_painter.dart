@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// Dragon Gate: a koi circles the speed. The faster the ride, the longer it
 /// grows and the harder the water swirls; Sport turns it black and gold, and
@@ -371,8 +373,24 @@ class DragonArt extends LayoutArt {
     _moon(c, f, times, m, t, boot, n);
     _creature(c, m, v, boot);
     _slips(c, f, m, boot);
-    turnArrow(c, const Offset(206, 392), -1, f.turnLeft, t, 46);
-    turnArrow(c, const Offset(1074, 392), 1, f.turnRight, t, 46);
+    turnSignal(
+      c,
+      SignalStyle.fish,
+      const Offset(206, 392),
+      -1,
+      f.turnLeft,
+      t,
+      46,
+    );
+    turnSignal(
+      c,
+      SignalStyle.fish,
+      const Offset(1074, 392),
+      1,
+      f.turnRight,
+      t,
+      46,
+    );
   }
 
   void _water(Canvas c, Pal m, double v, double sf, double t) {
@@ -410,6 +428,55 @@ class DragonArt extends LayoutArt {
         _line(withA(m.col('line'), alphas[i]), widths[i] * (1 - .35 * sf)),
       );
     }
+    c.restore();
+  }
+
+  /// The lock screen's pond: the whirlpool around [at], a fish (or, by
+  /// [gold], a dragon) circling in it. [rush] is how fast all of it turns.
+  void pond(
+    Canvas c,
+    bool n,
+    double t,
+    double dt, {
+    required Offset at,
+    required double scale,
+    required double rush,
+    double gold = 0,
+    bool water = true,
+    bool fish = true,
+  }) {
+    final pals = n ? _night : _day;
+    final m = Pal.blend(
+      pals[RideMode.normal]!,
+      pals[RideMode.hyper]!,
+      gold,
+    );
+    _v = rush * 30;
+    _flow += (.1 + rush * .5) * dt;
+    _ang += (.32 + rush * 1.5) * dt;
+    _swim += (2.6 + rush * 4) * dt;
+    if (water) c.drawRect(Offset.zero & layoutSize, _fill(m.col('bg')));
+    c.save();
+    c.translate(at.dx, at.dy);
+    c.scale(scale);
+    c.translate(-_cx, -_cy);
+    if (water) {
+      _water(c, m, _v, clampD(rush * .4, 0, 1), t);
+      // Still water in the middle, so the arms rise out of it.
+      const o = Offset(_cx, _cy);
+      c.drawCircle(
+        o,
+        330,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            o,
+            330,
+            [m.col('bg'), m.col('bg'), withA(m.col('bg'), 0)],
+            const [0, .56, 1],
+          ),
+      );
+    }
+    if (fish) _creature(c, m, _v, 1);
     c.restore();
   }
 
@@ -1094,3 +1161,6 @@ class DragonArt extends LayoutArt {
     c.restore();
   }
 }
+
+/// The Normal colours, for the lock screen.
+Pal dragonPal(bool night) => (night ? _night : _day)[RideMode.normal]!;

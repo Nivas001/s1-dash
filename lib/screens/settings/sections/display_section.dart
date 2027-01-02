@@ -125,18 +125,26 @@ class DisplaySection extends ConsumerWidget {
         ToggleRow(
           key: const ValueKey('layout-cues'),
           label: 'Layout sounds',
-          caption:
-              'Dragon Gate and Mixtape play a short sound of their own at start-up and for each drive mode',
+          caption: 'The animated layouts have their own sounds at start-up and for each drive mode',
           value: ref.watch(layoutCuesOnProvider),
           onChanged: ref.read(layoutCuesOnProvider.notifier).set,
         ),
         if (ref.watch(layoutCuesOnProvider) &&
-            ref.watch(dashLayoutProvider).cues)
+            ref.watch(dashLayoutProvider).cues) ...[
+          ToggleRow(
+            key: const ValueKey('layout-ride-sound'),
+            label: 'Sound follows your speed',
+            caption: 'A quiet loop that gets faster and higher as you ride. Silent when stopped, during calls and while your music plays',
+            value: ref.watch(layoutRideSoundProvider),
+            onChanged: ref.read(layoutRideSoundProvider.notifier).set,
+          ),
           SliderRow(
             key: const ValueKey('layout-cue-volume'),
             label: 'Layout sound volume',
             value: ref.watch(layoutCueVolumeProvider).toDouble(),
-            display: '${ref.watch(layoutCueVolumeProvider)}%',
+            display: ref.watch(layoutCueVolumeProvider) == 0
+                ? 'Muted'
+                : '${ref.watch(layoutCueVolumeProvider)}%',
             onChanged: (x) =>
                 ref.read(layoutCueVolumeProvider.notifier).set(x.round()),
             // Hear the level just set.
@@ -144,6 +152,16 @@ class DisplaySection extends ConsumerWidget {
                 .read(layoutCuesProvider)
                 .play(ref.read(dashLayoutProvider), LayoutCue.start),
           ),
+          if (ref.watch(layoutCueVolumeProvider) == 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Layout sounds are muted. Turn the volume up to hear them.',
+                key: const ValueKey('layout-cues-muted'),
+                style: DashText.caption(16, color: DashColors.warning),
+              ),
+            ),
+        ],
         ToggleRow(
           key: const ValueKey('unlock-animation'),
           label: 'Unlock animation',
