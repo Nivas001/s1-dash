@@ -2191,6 +2191,11 @@ class AidlVehicleNotifier extends VehicleNotifier {
     if (!_canLive) return;
     _canLive = false;
     _canOwnsRegen = false;
+    // Nothing will say when a cruise it showed lets go.
+    if (_cruiseSignal.shown && state.cruiseMode == CruiseMode.active) {
+      state = state.copyWith(cruiseMode: CruiseMode.off, cruiseSetSpeed: 0);
+    }
+    _cruiseSignal.reset();
     final flag = _hhmisRegenFlag;
     state = state.copyWith(
       ambientKnown: false,
@@ -2209,6 +2214,7 @@ class AidlVehicleNotifier extends VehicleNotifier {
   /// paths carry are last-write-wins into the same VehicleData; a null
   /// means the frame has not arrived and the current value stands.
   final CruiseWatch _cruiseWatch = CruiseWatch();
+  final CruiseSignal _cruiseSignal = CruiseSignal();
 
   void applySensorUpdate({
     required int? ambientBrightness,
@@ -2298,6 +2304,22 @@ class AidlVehicleNotifier extends VehicleNotifier {
     );
     if (ambientChanged) applyAmbient();
     if (liveInputs != null) {
+      final held = _cruiseSignal.onUpdate(engaged: liveInputs.cruiseEngaged, speed: state.speed, reverse: state.reverse);
+      if (held != null) {
+        final was = state.cruiseMode;
+        if (held && was != CruiseMode.active) {
+          state = state.copyWith(cruiseMode: CruiseMode.active, cruiseSetSpeed: state.speed);
+        } else if (!held && was == CruiseMode.active) {
+          state = state.copyWith(cruiseMode: CruiseMode.standby, cruiseSetSpeed: 0);
+        }
+        // Both sides, so a ride's log shows whether the two agree.
+        logEvent('can', 'cruise', {
+          'engaged': held,
+          'was': was.name,
+          'service': _lastRaw['INT_VEHICLE_CRUISE_MODE_STATUS'] ?? _lastRaw['BOOL_CRUISE_CONTROL_STATUS'],
+          'speed': state.speed,
+        });
+      }
       final cruiseMsg = _cruiseWatch.onUpdate(
         pressed: liveInputs.cruise,
         engaged: liveInputs.cruiseEngaged || state.cruiseMode == CruiseMode.active,

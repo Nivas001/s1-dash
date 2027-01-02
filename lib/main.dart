@@ -52,6 +52,7 @@ import 'state/fault_history_state.dart';
 import 'state/greeting_state.dart';
 import 'state/media_state.dart';
 import 'state/overlay_state.dart';
+import 'state/phone_remote.dart';
 import 'state/theme_state.dart';
 import 'state/safety_watchdog.dart';
 import 'state/screen_state.dart';
@@ -465,6 +466,7 @@ class _Root extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(safetyWatchdogProvider);
+    ref.watch(phoneRemoteProvider);
     ref.watch(btWatcherProvider);
     // Alive from the root: a pairing request and the vehicle's calls setting
     // arrive whether or not the Bluetooth screen has ever been opened.

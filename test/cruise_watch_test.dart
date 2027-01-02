@@ -54,4 +54,31 @@ void main() {
     expect(w.onUpdate(pressed: false, engaged: false, availability: 4, nowMs: 5000), isNull);
     expect(w.onUpdate(pressed: false, engaged: false, availability: 4, nowMs: 9000), isNull);
   });
+
+  group('CruiseSignal', () {
+    test('taking hold and letting go each show once', () {
+      final s = CruiseSignal();
+      expect(s.onUpdate(engaged: false, speed: 40, reverse: false), isNull);
+      expect(s.onUpdate(engaged: true, speed: 40, reverse: false), isTrue);
+      expect(s.onUpdate(engaged: true, speed: 41, reverse: false), isNull);
+      expect(s.onUpdate(engaged: false, speed: 41, reverse: false), isFalse);
+      expect(s.onUpdate(engaged: false, speed: 41, reverse: false), isNull);
+    });
+
+    test('a bit that is always set never shows cruise, moving off included', () {
+      final s = CruiseSignal();
+      for (final speed in [0, 0, 5, 40, 0, 30]) {
+        expect(s.onUpdate(engaged: true, speed: speed, reverse: false), isNull);
+      }
+    });
+
+    test('stopping or reversing ends it', () {
+      for (final reverse in [false, true]) {
+        final s = CruiseSignal();
+        s.onUpdate(engaged: false, speed: 40, reverse: false);
+        s.onUpdate(engaged: true, speed: 40, reverse: false);
+        expect(s.onUpdate(engaged: true, speed: reverse ? 3 : 0, reverse: reverse), isFalse);
+      }
+    });
+  });
 }

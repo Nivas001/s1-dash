@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// Warp: a starfield. Parked, the stars drift and twinkle; with speed they
 /// stretch into streaks rushing out from the centre, and Hyper opens a tunnel
@@ -225,7 +226,7 @@ class WarpArt extends LayoutArt {
     );
     final ra = easeOut(clampD(bk * 1.8 - .6, 0, 1));
     if (ra > 0) {
-      c.saveLayer(full, Paint()..color = withA(const Color(0xFF000000), ra));
+      fadeLayer(c, ra);
       fillCircle(c, ctr, 142, disc);
       rot += dt * (.08 + nn * .7) * dir;
       final ticks = <(Offset, Offset)>[], big = <(Offset, Offset)>[];
@@ -282,7 +283,7 @@ class WarpArt extends LayoutArt {
     }
     final ca = clampD(bk * 2 - .6, 0, 1);
     if (ca > 0) {
-      c.saveLayer(full, Paint()..color = withA(const Color(0xFF000000), ca));
+      fadeLayer(c, ca);
       final band = Path()
         ..moveTo(60, 720)
         ..lineTo(60, 640)
@@ -353,22 +354,24 @@ class WarpArt extends LayoutArt {
       );
       c.restore();
     }
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.streaks,
       const Offset(vx - 232 - 19, vy),
       -1,
       f.turnLeft,
       times.now,
-      30,
+      44,
       dim: dim,
     );
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.streaks,
       const Offset(vx + 232 + 19, vy),
       1,
       f.turnRight,
       times.now,
-      30,
+      44,
       dim: dim,
     );
     modeSplash(

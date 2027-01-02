@@ -47,6 +47,15 @@ class AppLauncherOpen extends Notifier<bool> {
   }
 }
 
+/// The phone projection app on the head unit: Android Auto, else CarPlay, else
+/// none.
+CatalogApp? projectionApp(Map<String, AppStatus> statuses) {
+  for (final app in appCatalog) {
+    if (app.projection && (statuses[app.id]?.present ?? false)) return app;
+  }
+  return null;
+}
+
 final appManagerProvider =
     NotifierProvider<AppManagerNotifier, Map<String, AppStatus>>(AppManagerNotifier.new);
 
@@ -871,6 +880,33 @@ class AppManagerNotifier extends Notifier<Map<String, AppStatus>> {
     if (app == null) return;
     ref.read(projectionResumeProvider.notifier).clear();
     uiTap('resume-projection', {'id': app.id});
+    await launch(app);
+  }
+
+  /// The dashboard's Android Auto key on a full layout. Unlike the way back
+  /// above it is always there, riding too: [launch] lets phone projection,
+  /// and nothing else, open on the move. Setting it up is another matter:
+  /// installing it, or the overlay permission page, waits for a stop.
+  Future<void> openProjection() async {
+    final app = projectionApp(state);
+    final riding = ref.read(ridingLockoutProvider);
+    uiTap('ctl-projection', {'id': app?.id, 'riding': riding});
+    final toast = ref.read(toastProvider.notifier);
+    if (app == null) {
+      if (riding) {
+        toast.show('Stop to set up Android Auto', type: ToastType.warning);
+      } else {
+        ref.read(appLauncherOpenProvider.notifier).open();
+      }
+      return;
+    }
+    if (riding) {
+      final platform = ref.read(platformServiceProvider);
+      if (!await tracedPlatformCall('canDrawOverlays', platform.canDrawOverlays, ok: (_) => true)) {
+        toast.show('Stop to set up ${app.name}', type: ToastType.warning);
+        return;
+      }
+    }
     await launch(app);
   }
 

@@ -1252,6 +1252,60 @@ void main() {
     h.dispose();
   });
 
+  group('cruise from CAN, for when the service does not send it', () {
+    void can(_Harness h, bool engaged) => h.notifier.applySensorUpdate(
+          ambientBrightness: null,
+          serviceIndicator: null,
+          regenPowerLimitW: null,
+          dischargePowerLimitW: null,
+          rangeEcoCan: null,
+          regenAvailability: null,
+          towTheftState: null,
+          busVoltage: null,
+          packVoltage: null,
+          packCurrent: null,
+          trunkClosed: null,
+          vehicleLockStateBcm: null,
+          liveInputs: LiveInputs(cruiseEngaged: engaged),
+        );
+
+    _Harness riding() {
+      final h = _Harness();
+      h.notifier.onEvent({'_connected': true, 'INT_VEHICLE_STATE': 6, 'INT_VEHICLE_SPEED': 46});
+      expect(h.state.speed, 46);
+      return h;
+    }
+
+    test('shows cruise with the speed it took hold at, then drops it', () {
+      final h = riding();
+      can(h, false);
+      expect(h.state.cruiseMode, CruiseMode.off);
+      can(h, true);
+      expect((h.state.cruiseMode, h.state.cruiseSetSpeed), (CruiseMode.active, 46));
+      can(h, false);
+      expect((h.state.cruiseMode, h.state.cruiseSetSpeed), (CruiseMode.standby, 0));
+      h.dispose();
+    });
+
+    test('losing the CAN stream does not leave cruise on screen', () {
+      final h = riding();
+      can(h, false);
+      can(h, true);
+      h.notifier.releaseCanOwnership();
+      expect(h.state.cruiseMode, CruiseMode.off);
+      h.dispose();
+    });
+
+    test("the service's own cruise is left alone by a silent CAN bit", () {
+      final h = riding();
+      can(h, false);
+      h.notifier.onEvent({'INT_VEHICLE_CRUISE_MODE_STATUS': 1});
+      can(h, false);
+      expect(h.state.cruiseMode, CruiseMode.active);
+      h.dispose();
+    });
+  });
+
   test('applySensorUpdate stores CAN sensor values and marks ambient known', () {
     final h = _Harness();
     h.notifier.onEvent({'FLOAT_VEHICLE_VOLTAGE': 52.0, 'FLOAT_VEHICLE_CURRENT': -8.0});

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../layouts/dash_layout.dart';
+import '../../../layouts/layout_sounds.dart';
 import '../../../layouts/unlock_reveal.dart';
 import '../../../providers/mock_provider.dart';
 import '../../../state/format_settings.dart';
@@ -97,7 +98,10 @@ class DisplaySection extends ConsumerWidget {
           options: DashLayout.values,
           value: ref.watch(dashLayoutProvider),
           label: (l) => l.label,
-          onSelected: ref.read(dashLayoutProvider.notifier).select,
+          onSelected: (l) {
+            ref.read(dashLayoutProvider.notifier).select(l);
+            ref.read(layoutCuesProvider).play(l, LayoutCue.start);
+          },
         ),
         Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 4),
@@ -118,6 +122,46 @@ class DisplaySection extends ConsumerWidget {
           value: ref.watch(layoutSoundProvider),
           onChanged: ref.read(layoutSoundProvider.notifier).set,
         ),
+        ToggleRow(
+          key: const ValueKey('layout-cues'),
+          label: 'Layout sounds',
+          caption: 'The animated layouts have their own sounds at start-up and for each drive mode',
+          value: ref.watch(layoutCuesOnProvider),
+          onChanged: ref.read(layoutCuesOnProvider.notifier).set,
+        ),
+        if (ref.watch(layoutCuesOnProvider) &&
+            ref.watch(dashLayoutProvider).cues) ...[
+          ToggleRow(
+            key: const ValueKey('layout-ride-sound'),
+            label: 'Sound follows your speed',
+            caption: 'A quiet loop that gets faster and higher as you ride. Silent when stopped, during calls and while your music plays',
+            value: ref.watch(layoutRideSoundProvider),
+            onChanged: ref.read(layoutRideSoundProvider.notifier).set,
+          ),
+          SliderRow(
+            key: const ValueKey('layout-cue-volume'),
+            label: 'Layout sound volume',
+            value: ref.watch(layoutCueVolumeProvider).toDouble(),
+            display: ref.watch(layoutCueVolumeProvider) == 0
+                ? 'Muted'
+                : '${ref.watch(layoutCueVolumeProvider)}%',
+            onChanged: (x) =>
+                ref.read(layoutCueVolumeProvider.notifier).set(x.round()),
+            // Hear the level just set.
+            onChangeEnd: (_) => ref
+                .read(layoutCuesProvider)
+                .play(ref.read(dashLayoutProvider), LayoutCue.start),
+          ),
+          if (ref.watch(layoutCueVolumeProvider) == 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Layout sounds are muted. Turn the volume up to hear them.',
+                key: const ValueKey('layout-cues-muted'),
+                style: DashText.caption(16, color: DashColors.warning),
+              ),
+            ),
+        ],
         ToggleRow(
           key: const ValueKey('unlock-animation'),
           label: 'Unlock animation',

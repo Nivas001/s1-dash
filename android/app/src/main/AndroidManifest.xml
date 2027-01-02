@@ -69,6 +69,9 @@
         </service>
         <!-- The answer of Android's installer to an update of OpenDash itself. -->
         <receiver android:name=".InstallResultReceiver" android:exported="false" />
+        <!-- Requests from the phone app (Mahout). Not exported: only root, the
+             scooter's own command service, can deliver to it. -->
+        <receiver android:name=".PhoneRemoteReceiver" android:exported="false" />
         <receiver android:name=".PackageReplacedReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>

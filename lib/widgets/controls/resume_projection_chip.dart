@@ -1,3 +1,4 @@
+import '../../layouts/layout_skin.dart';
 import 'trunk_button.dart';
 import '../../services/analytics_logger.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +17,10 @@ class ResumeProjectionChip extends ConsumerWidget {
   final String name;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Dismissible(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final skin = ref.watch(layoutSkinProvider);
+    final ink = skin?.ink ?? DashColors.bone;
+    return Dismissible(
         // A sideways swipe puts it away: the rider may be done with the app.
         key: ValueKey('resume-projection-swipe-$name'),
         onDismissed: (_) {
@@ -34,22 +38,23 @@ class ResumeProjectionChip extends ConsumerWidget {
           width: TrunkButton.width,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: DashColors.inkLift,
+            color: skin?.paper ?? DashColors.inkLift,
             borderRadius: BorderRadius.circular(DashRadius.button),
-            border: Border.all(color: DashColors.slate, width: 1.5),
+            border: Border.all(color: skin?.ink ?? DashColors.slate, width: 1.5),
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.arrow_back_rounded, size: 22, color: DashColors.bone),
+                Icon(Icons.arrow_back_rounded, size: 22, color: ink),
                 const SizedBox(width: 8),
-                Text(name, style: DashText.value(20)),
+                Text(name, style: skin?.text(20) ?? DashText.value(20)),
               ],
             ),
           ),
         ),
         ),
       );
+  }
 }

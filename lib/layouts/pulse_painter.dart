@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import 'layout_kit.dart';
 import 'ride_frame.dart';
+import 'turn_signals.dart';
 
 /// Pulse: rings of halftone dots inside a thin circle over a warm backlight.
 /// The dots ripple outward faster with speed, light up around the dial as
@@ -275,22 +276,24 @@ class PulseArt extends LayoutArt {
       color: mut,
       spacing: 4,
     );
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.dots,
       const Offset(250 - 17, 480),
       -1,
       f.turnLeft,
       times.now,
-      28,
+      40,
       dim: dim,
     );
-    turnArrow(
+    turnSignal(
       c,
+      SignalStyle.dots,
       const Offset(1030 + 17, 480),
       1,
       f.turnRight,
       times.now,
-      28,
+      40,
       dim: dim,
     );
     drawText(

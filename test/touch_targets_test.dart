@@ -47,7 +47,7 @@ void main() {
     await boot(tester);
     expect(Keypad.keySize, greaterThanOrEqualTo(112));
     for (final d in ['1', '5', '0']) {
-      final key = find.ancestor(of: find.text(d), matching: find.byType(AnimatedContainer)).first;
+      final key = find.ancestor(of: find.text(d), matching: find.byType(AnimatedScale)).first;
       expectAtLeast(tester.getSize(key), 112, 'key $d');
     }
     final delete = find.ancestor(of: find.byIcon(Icons.backspace_outlined), matching: find.byType(AnimatedContainer)).first;

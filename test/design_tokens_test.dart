@@ -268,11 +268,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       v().setLocked(true);
       await settle(tester);
-      final box = tester.widget<AnimatedContainer>(find.descendant(of: find.byType(Keypad), matching: find.byType(AnimatedContainer)).first);
-      final deco = box.decoration as BoxDecoration;
-      expect(deco.border, isNotNull);
-      expect(deco.color, isNot(DashTheme.light.inkLift), reason: 'face is tinted, not pure white');
-      expect(deco.color!.computeLuminance(), lessThan(DashTheme.light.inkLift.computeLuminance()));
+      // The layout draws the keys: a face and a rim, neither pure white.
+      final face = find.descendant(of: find.byType(Keypad), matching: find.byType(CustomPaint)).first;
+      expect(
+        tester.renderObject(face),
+        paints
+          ..something((name, args) => name == #drawCircle && (args[2] as Paint).color != DashTheme.light.inkLift)
+          ..something((name, args) => name == #drawCircle && (args[2] as Paint).style == PaintingStyle.stroke),
+      );
     });
 
     testWidgets('dashboard glyphs are drawn, not Material icons', (tester) async {

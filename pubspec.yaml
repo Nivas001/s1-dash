@@ -1,7 +1,7 @@
 name: opendash
 description: A custom instrument cluster for Ola electric scooters.
 publish_to: 'none'
-version: 0.3.9
+version: 0.5.0
 
 environment:
   sdk: ^3.13.0
@@ -30,7 +30,40 @@ flutter:
   uses-material-design: true
   assets:
     - assets/diagnostics/fault_codes.json
+    - assets/sounds/
+    - assets/layouts/
   fonts:
     - family: Archivo
       fonts:
         - asset: assets/fonts/Archivo-Variable.ttf
+    # Display faces for the Dragon Gate and Mixtape layouts.
+    - family: BricolageGrotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-Variable.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Variable.ttf
+    - family: Righteous
+      fonts:
+        - asset: assets/fonts/Righteous-Regular.ttf
+    - family: PermanentMarker
+      fonts:
+        - asset: assets/fonts/PermanentMarker-Regular.ttf
+    - family: BowlbyOne
+      fonts:
+        - asset: assets/fonts/BowlbyOne-Regular.ttf
+    - family: BarlowCondensed
+      fonts:
+        - asset: assets/fonts/BarlowCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BarlowCondensed-Bold.ttf
+          weight: 700
+    - family: PressStart2P
+      fonts:
+        - asset: assets/fonts/PressStart2P-Regular.ttf
+    - family: LilitaOne
+      fonts:
+        - asset: assets/fonts/LilitaOne-Regular.ttf
+    - family: Shrikhand
+      fonts:
+        - asset: assets/fonts/Shrikhand-Regular.ttf

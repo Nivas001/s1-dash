@@ -31,6 +31,8 @@ class RideFrame {
     this.sideStand = false,
     this.motorTemp = 0,
     this.stale = false,
+    this.cruise = false,
+    this.cruiseSet = 0,
   });
 
   final double speed;
@@ -60,6 +62,10 @@ class RideFrame {
 
   /// The scooter has stopped sending: values may be old.
   final bool stale;
+
+  /// Cruise is holding the speed, and the km/h it was set at (0 unknown).
+  final bool cruise;
+  final int cruiseSet;
 
   bool get reverse => mode == RideMode.reverse;
 }
@@ -99,5 +105,7 @@ RideFrame rideFrameOf(VehicleData v) {
     sideStand: v.sideStand,
     motorTemp: v.motorTemp,
     stale: v.hhmisStale,
+    cruise: v.cruiseMode == CruiseMode.active && !v.reverse,
+    cruiseSet: v.cruiseSetSpeed,
   );
 }
